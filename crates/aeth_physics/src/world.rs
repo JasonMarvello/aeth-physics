@@ -149,6 +149,7 @@ impl World {
         self.apply_gravity();
         apply_beam_forces(&mut self.nodes, &mut self.beams, h);
         self.integrate(h);
+        resolve_ground_contacts(&mut self.nodes, self.ground_y);
         self.time += h;
     }
 
@@ -175,9 +176,101 @@ impl World {
                 node.force = DVec3::ZERO;
                 continue;
             }
-            node.vel += node.force / node.mass * h;
+            if node.mass > 0.0 {
+                node.vel += node.force / node.mass * h;
+            }
             node.pos += node.vel * h;
         }
+    }
+
+    /// Largest substep length this world can integrate before explicit
+    /// integration is expected to become unstable, in seconds.
+    ///
+    /// The bound is per node: for node `i` with incident unbroken beams,
+    /// `S_k = 2 * sum(stiffness) / mass` and `S_c = 2 * sum(damping) / mass`,
+    /// and its limit is `min(2 / sqrt(S_k), 2 / S_c)`. The result is the minimum
+    /// over non-fixed nodes, or `f64::INFINITY` when no unbroken beam exists.
+    #[must_use]
+    pub fn max_stable_dt(&self) -> f64 {
+        let mut sum_k = vec![0.0; self.nodes.len()];
+        let mut sum_c = vec![0.0; self.nodes.len()];
+        let mut has_beam = false;
+        for beam in &self.beams {
+            if beam.broken || beam.a >= self.nodes.len() || beam.b >= self.nodes.len() {
+                continue;
+            }
+            sum_k[beam.a] += beam.stiffness;
+            sum_k[beam.b] += beam.stiffness;
+            sum_c[beam.a] += beam.damping;
+            sum_c[beam.b] += beam.damping;
+            has_beam = true;
+        }
+        if !has_beam {
+            return f64::INFINITY;
+        }
+
+        let mut limit = f64::INFINITY;
+        for (index, node) in self.nodes.iter().enumerate() {
+            let usable_mass = node.mass.is_finite() && node.mass > 0.0;
+            if node.fixed || !usable_mass {
+                continue;
+            }
+            let s_k = 2.0 * sum_k[index] / node.mass;
+            let s_c = 2.0 * sum_c[index] / node.mass;
+            if s_k > 0.0 {
+                limit = limit.min(2.0 / s_k.sqrt());
+            }
+            if s_c > 0.0 {
+                limit = limit.min(2.0 / s_c);
+            }
+        }
+        limit
+    }
+
+    /// Whether `dt` is short enough for this world, according to
+    /// [`World::max_stable_dt`].
+    #[must_use]
+    pub fn timestep_is_stable(&self, dt: f64) -> bool {
+        dt.is_finite() && dt > 0.0 && dt <= self.max_stable_dt()
+    }
+}
+
+/// Projects every node out of the ground plane and applies a normal plus
+/// Coulomb friction impulse to nodes that were moving into it.
+///
+/// Projection is positional, so a node can never end a substep below the ground
+/// regardless of its speed, which is what keeps fast nodes from tunnelling.
+fn resolve_ground_contacts(nodes: &mut [Node], ground_y: f64) {
+    for node in nodes.iter_mut() {
+        let usable_mass = node.mass.is_finite() && node.mass > 0.0;
+        if node.fixed || !node.pos.is_finite() || !usable_mass {
+            continue;
+        }
+        let floor = ground_y + node.radius;
+        if node.pos.y >= floor {
+            continue;
+        }
+        node.pos.y = floor;
+
+        let normal_speed = node.vel.y;
+        if !normal_speed.is_finite() || normal_speed >= 0.0 {
+            continue;
+        }
+
+        // Impulse that removes the closing speed; momentum-consistent, so the
+        // friction budget below equals mu * |Jn|.
+        let normal_impulse = -normal_speed * node.mass;
+        node.vel.y = 0.0;
+
+        let tangential_speed = node.vel.x.hypot(node.vel.z);
+        if tangential_speed <= 0.0 {
+            continue;
+        }
+        let max_dv = node.friction * normal_impulse / node.mass;
+        let remaining = (tangential_speed - max_dv).max(0.0);
+        let scale = remaining / tangential_speed;
+        node.vel.x *= scale;
+        node.vel.z *= scale;
     }
 }
 
