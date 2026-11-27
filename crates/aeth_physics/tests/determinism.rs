@@ -3,7 +3,7 @@
 use aeth_physics::{build_test_cube, World};
 
 fn dropped_cube() -> World {
-    let mut world = build_test_cube(1.0, 100.0, 2.0e5, 200.0);
+    let mut world = build_test_cube(1.0, 100.0, 2.0e5, 200.0).expect("cube parameters are valid");
     for node in &mut world.nodes {
         node.pos.y += 2.0;
     }

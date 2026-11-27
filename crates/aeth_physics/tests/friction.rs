@@ -13,7 +13,7 @@ fn centre_x(world: &aeth_physics::World) -> f64 {
 
 #[test]
 fn sliding_cube_travels_the_coulomb_distance_and_does_not_tip() {
-    let mut world = build_test_cube(1.0, 100.0, 2.0e5, 200.0);
+    let mut world = build_test_cube(1.0, 100.0, 2.0e5, 200.0).expect("cube parameters are valid");
     let top_layer: Vec<usize> = world
         .nodes
         .iter()

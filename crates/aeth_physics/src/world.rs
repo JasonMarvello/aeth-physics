@@ -116,6 +116,12 @@ impl World {
         self.beams.len()
     }
 
+    /// Number of beams that have broken and no longer apply any force.
+    #[must_use]
+    pub fn broken_beam_count(&self) -> usize {
+        self.beams.iter().filter(|beam| beam.broken).count()
+    }
+
     /// Advances the world by exactly one fixed step of [`DT`] seconds.
     pub fn step_fixed(&mut self) {
         self.substep(DT);

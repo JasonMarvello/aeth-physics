@@ -16,7 +16,13 @@ const DURATION: f64 = 3.0;
 const REPORT_INTERVAL: f64 = 0.1;
 
 fn main() {
-    let mut world = build_test_cube(SIDE, MASS, STIFFNESS, DAMPING);
+    let mut world = match build_test_cube(SIDE, MASS, STIFFNESS, DAMPING) {
+        Ok(world) => world,
+        Err(error) => {
+            eprintln!("could not build the test cube: {error}");
+            return;
+        }
+    };
     for node in &mut world.nodes {
         node.pos.y += DROP_HEIGHT;
     }

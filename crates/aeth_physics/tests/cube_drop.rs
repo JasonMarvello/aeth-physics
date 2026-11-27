@@ -12,7 +12,8 @@ const SIM_TIME: f64 = 5.0;
 const WINDOW: f64 = 0.1;
 
 fn dropped_cube() -> World {
-    let mut world = build_test_cube(SIDE, MASS, STIFFNESS, DAMPING);
+    let mut world =
+        build_test_cube(SIDE, MASS, STIFFNESS, DAMPING).expect("cube parameters are valid");
     for node in &mut world.nodes {
         node.pos.y += DROP_HEIGHT;
     }

@@ -141,6 +141,13 @@ pub enum BeamError {
     InvalidYieldStrain(f64),
     /// Break strain was not positive (NaN is rejected, infinity is allowed).
     InvalidBreakStrain(f64),
+    /// A geometry builder received a parameter outside its valid range.
+    InvalidBuilderParameter {
+        /// Name of the offending parameter.
+        name: &'static str,
+        /// The rejected value.
+        value: f64,
+    },
 }
 
 impl fmt::Display for BeamError {
@@ -165,6 +172,9 @@ impl fmt::Display for BeamError {
             }
             Self::InvalidBreakStrain(value) => {
                 write!(f, "break strain must be positive or infinite, got {value}")
+            }
+            Self::InvalidBuilderParameter { name, value } => {
+                write!(f, "builder parameter `{name}` is out of range: {value}")
             }
         }
     }

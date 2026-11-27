@@ -4,7 +4,7 @@ use aeth_physics::{build_test_cube, Beam, BeamError, DVec3, Node, World, DT};
 
 #[test]
 fn default_cube_is_stable_at_the_fixed_timestep() {
-    let world = build_test_cube(1.0, 100.0, 2.0e5, 200.0);
+    let world = build_test_cube(1.0, 100.0, 2.0e5, 200.0).expect("cube parameters are valid");
     let limit = world.max_stable_dt();
     println!(
         "stability: max_stable_dt = {limit:.6} s ({:.3} ms), DT = {:.6} s ({:.3} ms)",
@@ -22,12 +22,51 @@ fn default_cube_is_stable_at_the_fixed_timestep() {
 
 #[test]
 fn very_stiff_cube_is_flagged_unstable() {
-    let world = build_test_cube(1.0, 100.0, 1.0e9, 200.0);
+    let world = build_test_cube(1.0, 100.0, 1.0e9, 200.0).expect("cube parameters are valid");
     let limit = world.max_stable_dt();
     println!("stability: 1e9 N/m cube max_stable_dt = {limit:.9} s");
     assert!(
         !world.timestep_is_stable(DT),
         "1e9 N/m springs should not be stable at DT"
+    );
+}
+
+#[test]
+fn build_test_cube_rejects_bad_parameters() {
+    let zero_side = build_test_cube(0.0, 100.0, 2.0e5, 200.0);
+    assert!(
+        matches!(
+            zero_side,
+            Err(BeamError::InvalidBuilderParameter {
+                name: "side",
+                value: 0.0
+            })
+        ),
+        "expected an InvalidBuilderParameter error for side = 0, got {zero_side:?}"
+    );
+
+    let zero_mass = build_test_cube(1.0, 0.0, 2.0e5, 200.0);
+    assert!(
+        matches!(
+            zero_mass,
+            Err(BeamError::InvalidBuilderParameter {
+                name: "total_mass",
+                value: 0.0
+            })
+        ),
+        "expected an InvalidBuilderParameter error for total_mass = 0, got {zero_mass:?}"
+    );
+
+    let nan_stiffness = build_test_cube(1.0, 100.0, f64::NAN, 200.0);
+    assert!(
+        matches!(
+            nan_stiffness,
+            Err(BeamError::InvalidBuilderParameter {
+                name: "stiffness",
+                ..
+            })
+        ),
+        "expected an InvalidBuilderParameter error for NaN stiffness, got {nan_stiffness:?}"
     );
 }
 
@@ -40,7 +79,7 @@ fn empty_world_has_no_timestep_limit() {
 
 #[test]
 fn add_beam_rejects_invalid_input() {
-    let mut world = build_test_cube(1.0, 100.0, 2.0e5, 200.0);
+    let mut world = build_test_cube(1.0, 100.0, 2.0e5, 200.0).expect("cube parameters are valid");
     let before = world.beam_count();
 
     let infinite = f64::INFINITY;
@@ -113,7 +152,7 @@ fn add_beam_rejects_invalid_input() {
 
 #[test]
 fn build_test_cube_has_the_documented_truss() {
-    let mut world = build_test_cube(2.0, 80.0, 1.0e5, 100.0);
+    let mut world = build_test_cube(2.0, 80.0, 1.0e5, 100.0).expect("cube parameters are valid");
     assert_eq!(world.node_count(), 8, "cube must have 8 nodes");
     assert_eq!(world.beam_count(), 28, "cube must have 28 beams");
 

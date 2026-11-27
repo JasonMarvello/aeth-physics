@@ -9,7 +9,7 @@ const SIM_TIME: f64 = 8.0;
 
 #[test]
 fn soft_cube_keeps_a_dent_and_does_not_explode() {
-    let mut world = build_test_cube(1.0, 100.0, 2.0e5, 200.0);
+    let mut world = build_test_cube(1.0, 100.0, 2.0e5, 200.0).expect("cube parameters are valid");
     for beam in &mut world.beams {
         beam.yield_strain = YIELD;
         beam.break_strain = BREAK;
@@ -30,6 +30,11 @@ fn soft_cube_keeps_a_dent_and_does_not_explode() {
         .filter(|(beam, before)| (beam.rest_len - **before).abs() > 1e-9)
         .count();
     let broken = world.beams.iter().filter(|beam| beam.broken).count();
+    assert_eq!(
+        broken,
+        world.broken_beam_count(),
+        "broken_beam_count() disagrees with a manual count"
+    );
     let max_rest_change = world
         .beams
         .iter()
