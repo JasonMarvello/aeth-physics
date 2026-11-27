@@ -35,8 +35,56 @@ cargo build --release  # optimized build
 cargo run --release -p aeth_game
 ```
 
-A 1280x720 window opens and shows a slowly rotating cube with an FPS counter in
-the top-left corner. Press `Esc` to quit.
+A 1280x720 window opens with the elastic cube dropped from 2 m, drawn as a
+strain-coloured truss over a ground grid, with a debug HUD in the top-left
+corner. Press `Esc` to quit.
+
+### Controls
+
+| Input | Action |
+| --- | --- |
+| `Esc` | quit |
+| `Space` | pause / resume |
+| `N` | single fixed step (while paused) |
+| `[` / `]` | slower / faster time scale (`1.0`, `0.5`, `0.25`, `0.1`, `0.05`) |
+| `1` | spawn the elastic cube, dropped from 2 m |
+| `2` | spawn the soft plastic cube, dropped from 10 m |
+| `K` | shove every node `+5 m/s` along `+x` |
+| `R` | reset the current preset |
+| `Tab` | cycle view mode: lines+nodes, lines, nodes |
+| `F1` | toggle the HUD |
+| `F` | toggle camera follow of the body centre of mass |
+| Right mouse drag | orbit the camera |
+| Mouse wheel | zoom (1 to 200 m) |
+
+### Debug view
+
+- Beams are coloured by axial strain: blue in compression, grey at rest, red in
+tension, reaching full colour at +-5 % strain. Broken beams are not drawn.
+- Nodes are 0.04 m spheres; pinned nodes are amber instead of white.
+- The ground grid is drawn at `y = 0` with the axes highlighted.
+- The HUD shows FPS, simulated time, real-time factor, steps and physics
+milliseconds per frame, kinetic / potential / spring / total energy, maximum
+node speed, maximum strain, broken beam count, node and beam counts, the current
+time scale, and a red `SIM BEHIND` warning when a frame hit the 100-step cap.
+
+The simulation runs in fixed steps of 1/2000 s. Each frame converts real time
+into whole steps through an accumulator that carries the remainder, caps at 100
+steps (dropping the excess and flagging `SIM BEHIND`), and can be paused,
+slowed or single-stepped.
+
+### Screenshots
+
+```sh
+cargo run --release -p aeth_game -- --auto-shots
+```
+
+Runs a scripted session driven by simulated time only and writes 1280x720 PNGs
+to `docs/screenshots/`: `cube_t0.png` (t = 0 s), `cube_impact.png` (0.65 s),
+`cube_rest.png` (3.0 s), `soft_impact.png` (1.44 s) and `soft_rest.png`
+(5.0 s). Each shot prints its telemetry (sim time, max strain, max node speed,
+lowest node y, broken beams) and pixel statistics, and the process exits with
+code 1 if any frame has under 0.5 % non-background pixels.
 
 ## Physics core
 
