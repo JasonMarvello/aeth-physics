@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = ["crates/aeth_physics", "crates/aeth_game"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.99"
+license = "MIT"
+authors = ["Jason Marvello Chandra"]
+repository = "https://github.com/JasonMarvello/aeth-physics"

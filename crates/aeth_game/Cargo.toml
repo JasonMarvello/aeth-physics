@@ -1,0 +1,17 @@
+[package]
+name = "aeth_game"
+description = "Aeth Physics game binary: window, input and rendering"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "aeth_game"
+path = "src/main.rs"
+
+[dependencies]
+aeth_physics = { path = "../aeth_physics" }
+macroquad = "=0.4.16"

@@ -1,0 +1,2 @@
+# Stock rustfmt defaults; only the edition is set so formatting is stable.
+edition = "2021"

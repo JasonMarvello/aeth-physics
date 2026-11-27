@@ -1,0 +1,11 @@
+[package]
+name = "aeth_physics"
+description = "Deterministic soft-body physics core for Aeth Physics (no graphics, no I/O)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
