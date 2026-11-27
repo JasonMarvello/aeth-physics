@@ -22,10 +22,13 @@
 #![warn(missing_docs)]
 
 mod beam;
+mod build;
 mod node;
 mod world;
 
 pub use beam::{Beam, BeamError};
+pub use build::build_test_cube;
+pub use glam::DVec3;
 pub use node::Node;
 pub use world::World;
 

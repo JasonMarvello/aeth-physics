@@ -233,6 +233,101 @@ impl World {
     pub fn timestep_is_stable(&self, dt: f64) -> bool {
         dt.is_finite() && dt > 0.0 && dt <= self.max_stable_dt()
     }
+
+    /// Total kinetic energy of all nodes, in joules.
+    #[must_use]
+    pub fn kinetic_energy(&self) -> f64 {
+        self.nodes.iter().map(Node::kinetic_energy).sum()
+    }
+
+    /// Gravitational potential energy, in joules, measured from the origin:
+    /// `-sum(m * g . pos)`, which is `sum(m * 9.81 * y)` for Earth gravity.
+    #[must_use]
+    pub fn potential_energy(&self) -> f64 {
+        self.nodes
+            .iter()
+            .map(|node| -node.mass * self.gravity.dot(node.pos))
+            .sum()
+    }
+
+    /// Elastic energy stored in unbroken beams, in joules.
+    #[must_use]
+    pub fn spring_energy(&self) -> f64 {
+        let mut total = 0.0;
+        for beam in &self.beams {
+            if beam.broken {
+                continue;
+            }
+            let (Some(a), Some(b)) = (self.nodes.get(beam.a), self.nodes.get(beam.b)) else {
+                continue;
+            };
+            let stretch = (b.pos - a.pos).length() - beam.rest_len;
+            total += 0.5 * beam.stiffness * stretch * stretch;
+        }
+        total
+    }
+
+    /// Sum of kinetic, gravitational potential and spring energy, in joules.
+    ///
+    /// Plastic flow and contact impulses remove energy, so the total can only
+    /// decrease for an undamped, non-plastic world.
+    #[must_use]
+    pub fn total_energy(&self) -> f64 {
+        self.kinetic_energy() + self.potential_energy() + self.spring_energy()
+    }
+
+    /// Whether any node holds a non-finite (NaN or infinite) position, velocity
+    /// or force.
+    #[must_use]
+    pub fn has_nan(&self) -> bool {
+        self.nodes
+            .iter()
+            .any(|node| !node.pos.is_finite() || !node.vel.is_finite() || !node.force.is_finite())
+    }
+
+    /// Fastest node speed, in metres per second (0 for an empty world).
+    #[must_use]
+    pub fn max_node_speed(&self) -> f64 {
+        self.nodes
+            .iter()
+            .map(|node| node.vel.length())
+            .fold(0.0, f64::max)
+    }
+
+    /// Lowest node position along Y, in metres (`f64::INFINITY` when empty).
+    #[must_use]
+    pub fn lowest_node_y(&self) -> f64 {
+        self.nodes
+            .iter()
+            .map(|node| node.pos.y)
+            .fold(f64::INFINITY, f64::min)
+    }
+
+    /// Current length of the beam at `index`, or `None` if it or its nodes are
+    /// missing.
+    #[must_use]
+    pub fn beam_length(&self, index: usize) -> Option<f64> {
+        let beam = self.beams.get(index)?;
+        let a = self.nodes.get(beam.a)?;
+        let b = self.nodes.get(beam.b)?;
+        Some((b.pos - a.pos).length())
+    }
+
+    /// Largest absolute axial strain over unbroken beams (0 when there are
+    /// none).
+    #[must_use]
+    pub fn max_strain(&self) -> f64 {
+        let mut worst: f64 = 0.0;
+        for (index, beam) in self.beams.iter().enumerate() {
+            if beam.broken {
+                continue;
+            }
+            if let Some(len) = self.beam_length(index) {
+                worst = worst.max(beam.strain(len).abs());
+            }
+        }
+        worst
+    }
 }
 
 /// Projects every node out of the ground plane and applies a normal plus
