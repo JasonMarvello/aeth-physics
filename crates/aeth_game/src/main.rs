@@ -84,7 +84,7 @@ impl App {
     fn new() -> Result<Self, aeth_physics::BeamError> {
         let scene = Scene::new(Preset::ElasticCube)?;
         let mut camera = OrbitCamera::new();
-        camera.set_target(scene.centre_of_mass());
+        frame_camera(&mut camera, &scene);
         Ok(Self {
             scene,
             camera,
@@ -120,8 +120,11 @@ impl App {
         if is_key_pressed(KeyCode::K) {
             self.scene.shove();
         }
-        if is_key_pressed(KeyCode::R) && self.scene.reset().is_err() {
-            eprintln!("could not reset the scene");
+        if is_key_pressed(KeyCode::R) {
+            match self.scene.reset() {
+                Ok(()) => self.frame_camera(),
+                Err(error) => eprintln!("could not reset the scene: {error}"),
+            }
         }
         if is_key_pressed(KeyCode::Tab) {
             self.view = self.view.next();
@@ -146,10 +149,18 @@ impl App {
         match Scene::new(preset) {
             Ok(scene) => {
                 self.scene = scene;
-                self.camera.set_target(self.scene.centre_of_mass());
+                self.frame_camera();
             }
             Err(error) => eprintln!("could not spawn {}: {error}", preset.label()),
         }
+    }
+
+    /// Aims the camera at the whole spawn extent, ground included.
+    ///
+    /// Called after a new scene exists so the 10 m drop is not framed on the
+    /// body centre alone, which would push the ground out of the view.
+    fn frame_camera(&mut self) {
+        frame_camera(&mut self.camera, &self.scene);
     }
 
     /// Advances the simulation for this frame and times the physics work.
@@ -210,4 +221,11 @@ impl App {
             view_mode: self.view.label(),
         }
     }
+}
+
+/// Frames `scene` from `[0, highest node + 0.5]` using its centre of mass for
+/// the horizontal position.
+fn frame_camera(camera: &mut OrbitCamera, scene: &Scene) {
+    let com = scene.centre_of_mass();
+    camera.frame_scene(com.x, com.z, scene.highest_node_y());
 }

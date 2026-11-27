@@ -101,6 +101,24 @@ impl Scene {
     pub fn centre_of_mass(&self) -> Vec3 {
         centre_of_mass(&self.world)
     }
+
+    /// Highest node position along Y, in metres, for the scene as it stands.
+    ///
+    /// Returns 0 for an empty scene. Used to frame the whole drop extent when a
+    /// preset spawns or is reset, before anything has moved.
+    #[must_use]
+    pub fn highest_node_y(&self) -> f32 {
+        let Some(highest) = self
+            .world
+            .nodes
+            .iter()
+            .map(|node| node.pos.y)
+            .reduce(f64::max)
+        else {
+            return 0.0;
+        };
+        highest as f32
+    }
 }
 
 /// Mass-weighted centre of every node in `world`.
