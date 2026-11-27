@@ -19,6 +19,9 @@ dependencies = [
 [[package]]
 name = "aeth_physics"
 version = "0.1.0"
+dependencies = [
+ "glam",
+]
 
 [[package]]
 name = "allocator-api2"
