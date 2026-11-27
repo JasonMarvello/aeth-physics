@@ -4,6 +4,7 @@ mod camera;
 mod hud;
 mod render;
 mod scene;
+mod shots;
 mod sim_clock;
 
 use std::time::Instant;
@@ -29,13 +30,25 @@ fn window_conf() -> Conf {
         window_title: WINDOW_TITLE.to_owned(),
         window_width: WINDOW_WIDTH,
         window_height: WINDOW_HEIGHT,
-        high_dpi: true,
+        // The screenshot mode needs a framebuffer that is exactly 1280x720, so
+        // it opts out of DPI-scaled rendering.
+        high_dpi: !auto_shots_requested(),
         ..Default::default()
     }
 }
 
+/// Whether the process was started with `--auto-shots`.
+fn auto_shots_requested() -> bool {
+    std::env::args().any(|argument| argument == "--auto-shots")
+}
+
 #[macroquad::main(window_conf)]
 async fn main() {
+    if auto_shots_requested() {
+        let code = shots::run().await;
+        std::process::exit(code);
+    }
+
     let mut app = match App::new() {
         Ok(app) => app,
         Err(error) => {
