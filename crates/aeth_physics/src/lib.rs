@@ -33,3 +33,11 @@ pub use world::World;
 ///
 /// Substeps never exceed this value, and [`World::step_fixed`] uses exactly it.
 pub const DT: f64 = 1.0 / 2000.0;
+
+/// Plastic flow rate in inverse seconds.
+///
+/// A beam strained past its `yield_strain` moves its rest length towards the
+/// current length by `(|strain| - yield_strain) * PLASTIC_FLOW_RATE_PER_S * h`
+/// of the remaining gap per substep, capped at half the gap. That makes
+/// overloads leave a permanent dent rather than snapping back instantly.
+pub const PLASTIC_FLOW_RATE_PER_S: f64 = 200.0;
