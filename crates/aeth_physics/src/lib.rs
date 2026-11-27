@@ -1,12 +1,35 @@
 //! Core soft-body physics for Aeth Physics.
 //!
-//! This crate is deliberately headless: it performs no window creation, no
-//! rendering and no file or network I/O, so the simulation can be stepped and
-//! tested without a graphics context. Rendering and input live in the
-//! `aeth_game` crate.
+//! The crate is headless and deterministic: no window, no rendering, no file or
+//! network I/O, no threads and no `unsafe`. All simulation math is `f64` using
+//! [`glam::DVec3`].
 //!
-//! Everything here is written in safe Rust; the crate forbids `unsafe`.
+//! # Stepping model
 //!
-//! Task 0 only establishes the workspace, so no simulation types exist yet.
-//! They will be added in later tasks.
+//! The simulation advances in fixed substeps of at most [`DT`] seconds
+//! (1/2000 s). [`World::step_fixed`] advances exactly one [`DT`] step, and
+//! [`World::step`] splits a caller-supplied `dt` into equal substeps no longer
+//! than [`DT`], so results do not depend on the caller's frame time and two
+//! runs of the same world stay bit-identical.
+//!
+//! # Model
+//!
+//! Nodes are point masses; beams are spring-dampers along their axis that can
+//! plastically deform and break. Ground contact is a plane at
+//! [`World::ground_y`] resolved by projection plus a Coulomb friction impulse,
+//! so no node can end a substep below the ground.
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
+mod beam;
+mod node;
+mod world;
+
+pub use beam::{Beam, BeamError};
+pub use node::Node;
+pub use world::World;
+
+/// Fixed simulation timestep in seconds: 1/2000 s.
+///
+/// Substeps never exceed this value, and [`World::step_fixed`] uses exactly it.
+pub const DT: f64 = 1.0 / 2000.0;
