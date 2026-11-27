@@ -10,10 +10,10 @@ use std::time::Instant;
 use aeth_physics::DT;
 use macroquad::prelude::{
     clear_background, get_fps, get_screen_data, next_frame, set_camera, set_default_camera, Image,
-    Rect,
+    Rect, Vec3,
 };
 
-use crate::camera::OrbitCamera;
+use crate::camera::{ndc_of, OrbitCamera};
 use crate::hud::{self, HudStats};
 use crate::render::{self, ViewMode};
 use crate::scene::{Preset, Scene};
@@ -35,34 +35,48 @@ struct Shot {
     preset: Preset,
     time: f64,
     file: &'static str,
+    /// Frame the whole spawn extent with [`OrbitCamera::frame_scene`] instead of
+    /// aiming at the body centre of mass.
+    frame_spawn: bool,
 }
 
 /// The scripted moments: preset, simulated time and output file.
-const SHOTS: [Shot; 5] = [
+const SHOTS: [Shot; 6] = [
     Shot {
         preset: Preset::ElasticCube,
         time: 0.0,
         file: "cube_t0.png",
+        frame_spawn: false,
     },
     Shot {
         preset: Preset::ElasticCube,
         time: 0.65,
         file: "cube_impact.png",
+        frame_spawn: false,
     },
     Shot {
         preset: Preset::ElasticCube,
         time: 3.0,
         file: "cube_rest.png",
+        frame_spawn: false,
+    },
+    Shot {
+        preset: Preset::SoftCube,
+        time: 0.0,
+        file: "soft_spawn.png",
+        frame_spawn: true,
     },
     Shot {
         preset: Preset::SoftCube,
         time: 1.44,
         file: "soft_impact.png",
+        frame_spawn: false,
     },
     Shot {
         preset: Preset::SoftCube,
         time: 5.0,
         file: "soft_rest.png",
+        frame_spawn: false,
     },
 ];
 
@@ -84,6 +98,7 @@ pub async fn run() -> i32 {
     }
 
     let mut any_blank = false;
+    let mut any_bad_framing = false;
     let mut loaded: Option<Preset> = None;
     let mut scene: Option<Scene> = None;
     let mut steps_run: u64 = 0;
@@ -117,11 +132,16 @@ pub async fn run() -> i32 {
         let physics_ms = start.elapsed().as_secs_f64() * 1000.0;
         let steps_this_shot = (steps_run - steps_before).min(u64::from(u32::MAX)) as u32;
 
+        let com = scene.centre_of_mass();
         let mut camera = OrbitCamera::new();
         camera.yaw = SHOT_YAW;
         camera.pitch = SHOT_PITCH;
         camera.distance = SHOT_DISTANCE;
-        camera.set_target(scene.centre_of_mass());
+        if shot.frame_spawn {
+            camera.frame_scene(com.x, com.z, scene.highest_node_y());
+        } else {
+            camera.set_target(com);
+        }
 
         clear_background(render::CLEAR_COLOR);
         set_camera(&camera.to_camera3d());
@@ -196,11 +216,25 @@ pub async fn run() -> i32 {
             );
         }
 
+        if shot.frame_spawn {
+            let aspect = f32::from(TARGET_WIDTH) / f32::from(TARGET_HEIGHT);
+            let origin = ndc_of(&camera, Vec3::ZERO, aspect);
+            let centre = ndc_of(&camera, com, aspect);
+            println!(
+                "  framing: ground origin ndc ({:.3}, {:.3}, {:.3}) | body centre ndc ({:.3}, {:.3}, {:.3}) | aspect {aspect:.4}",
+                origin.x, origin.y, origin.z, centre.x, centre.y, centre.z
+            );
+            if !inside_view(origin) || !inside_view(centre) {
+                any_bad_framing = true;
+                eprintln!("  ERROR: {path} does not contain the ground origin and the body centre");
+            }
+        }
+
         next_frame().await;
     }
 
-    if any_blank {
-        eprintln!("auto-shots finished with at least one blank screenshot");
+    if any_blank || any_bad_framing {
+        eprintln!("auto-shots finished with a blank or badly framed screenshot");
         1
     } else {
         println!(
@@ -209,6 +243,11 @@ pub async fn run() -> i32 {
         );
         0
     }
+}
+
+/// Whether `ndc` is inside the normalised device coordinate square.
+fn inside_view(ndc: Vec3) -> bool {
+    ndc.is_finite() && ndc.x.abs() <= 1.0 && ndc.y.abs() <= 1.0
 }
 
 /// Returns the image at exactly [`TARGET_WIDTH`] x [`TARGET_HEIGHT`], resampling
