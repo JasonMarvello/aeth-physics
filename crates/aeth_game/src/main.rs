@@ -1,13 +1,21 @@
-//! Minimal Aeth Physics client window.
-//!
-//! This binary is a rendering smoke test: it opens a 1280x720 window, draws a
-//! rotating 3D cube and an FPS counter, and closes on Esc. It contains no
-//! simulation code; physics will live in the `aeth_physics` crate.
+//! Aeth Physics game window: input, fixed-step simulation and the debug view.
 
 mod camera;
+mod hud;
+mod render;
+mod scene;
 mod sim_clock;
 
+use std::time::Instant;
+
+use aeth_physics::DT;
 use macroquad::prelude::*;
+
+use camera::OrbitCamera;
+use hud::HudStats;
+use render::ViewMode;
+use scene::{Preset, Scene};
+use sim_clock::SimClock;
 
 /// Title shown in the OS title bar.
 const WINDOW_TITLE: &str = "Aeth Physics";
@@ -15,14 +23,6 @@ const WINDOW_TITLE: &str = "Aeth Physics";
 const WINDOW_WIDTH: i32 = 1280;
 /// Requested window height in logical pixels.
 const WINDOW_HEIGHT: i32 = 720;
-/// Edge length of the cube, in world units.
-const CUBE_SIZE: f32 = 1.5;
-/// Distance of the camera from the cube's centre.
-const ORBIT_RADIUS: f32 = 4.5;
-/// Camera height above the cube's centre.
-const ORBIT_HEIGHT: f32 = 2.2;
-/// Orbit angular speed in radians per second.
-const ORBIT_SPEED_RAD_PER_S: f32 = 0.9;
 
 fn window_conf() -> Conf {
     Conf {
@@ -36,52 +36,165 @@ fn window_conf() -> Conf {
 
 #[macroquad::main(window_conf)]
 async fn main() {
-    let mut angle: f32 = 0.0;
+    let mut app = match App::new() {
+        Ok(app) => app,
+        Err(error) => {
+            eprintln!("could not create the game: {error}");
+            std::process::exit(1);
+        }
+    };
 
     loop {
         if is_key_pressed(KeyCode::Escape) {
             break;
         }
+        app.handle_input();
+        app.update();
+        app.draw();
+        next_frame().await;
+    }
+}
 
-        angle += get_frame_time() * ORBIT_SPEED_RAD_PER_S;
+/// Owns the runtime state of the game window.
+struct App {
+    scene: Scene,
+    camera: OrbitCamera,
+    clock: SimClock,
+    view: ViewMode,
+    hud_visible: bool,
+    steps_this_frame: u32,
+    physics_ms: f64,
+    real_dt: f64,
+}
 
-        clear_background(Color::new(0.05, 0.06, 0.08, 1.0));
+impl App {
+    fn new() -> Result<Self, aeth_physics::BeamError> {
+        let scene = Scene::new(Preset::ElasticCube)?;
+        let mut camera = OrbitCamera::new();
+        camera.set_target(scene.centre_of_mass());
+        Ok(Self {
+            scene,
+            camera,
+            clock: SimClock::new(),
+            view: ViewMode::LinesAndNodes,
+            hud_visible: true,
+            steps_this_frame: 0,
+            physics_ms: 0.0,
+            real_dt: 0.0,
+        })
+    }
 
-        // macroquad exposes no per-draw model transform, so the cube is made to
-        // turn by orbiting the camera around it.
-        let camera = Camera3D {
-            position: vec3(
-                angle.cos() * ORBIT_RADIUS,
-                ORBIT_HEIGHT,
-                angle.sin() * ORBIT_RADIUS,
-            ),
-            up: vec3(0.0, 1.0, 0.0),
-            target: vec3(0.0, 0.0, 0.0),
-            ..Default::default()
-        };
-        set_camera(&camera);
+    /// Applies one frame of keyboard and mouse input.
+    fn handle_input(&mut self) {
+        if is_key_pressed(KeyCode::Space) {
+            self.clock.toggle_pause();
+        }
+        if is_key_pressed(KeyCode::N) {
+            self.clock.request_single_step();
+        }
+        if is_key_pressed(KeyCode::LeftBracket) {
+            self.clock.slower();
+        }
+        if is_key_pressed(KeyCode::RightBracket) {
+            self.clock.faster();
+        }
+        if is_key_pressed(KeyCode::Key1) {
+            self.spawn(Preset::ElasticCube);
+        }
+        if is_key_pressed(KeyCode::Key2) {
+            self.spawn(Preset::SoftCube);
+        }
+        if is_key_pressed(KeyCode::K) {
+            self.scene.shove();
+        }
+        if is_key_pressed(KeyCode::R) && self.scene.reset().is_err() {
+            eprintln!("could not reset the scene");
+        }
+        if is_key_pressed(KeyCode::Tab) {
+            self.view = self.view.next();
+        }
+        if is_key_pressed(KeyCode::F1) {
+            self.hud_visible = !self.hud_visible;
+        }
+        if is_key_pressed(KeyCode::F) {
+            self.camera.toggle_follow();
+        }
 
-        let cube_center = vec3(0.0, 0.0, 0.0);
-        let cube_dims = vec3(CUBE_SIZE, CUBE_SIZE, CUBE_SIZE);
-        draw_cube(
-            cube_center,
-            cube_dims,
-            None,
-            Color::new(0.35, 0.55, 0.95, 1.0),
-        );
-        draw_cube_wires(cube_center, cube_dims, WHITE);
+        if is_mouse_button_down(MouseButton::Right) {
+            self.camera.orbit(mouse_delta_position());
+        }
+        let (_, wheel) = mouse_wheel();
+        if wheel != 0.0 {
+            self.camera.zoom(wheel);
+        }
+    }
 
+    fn spawn(&mut self, preset: Preset) {
+        match Scene::new(preset) {
+            Ok(scene) => {
+                self.scene = scene;
+                self.camera.set_target(self.scene.centre_of_mass());
+            }
+            Err(error) => eprintln!("could not spawn {}: {error}", preset.label()),
+        }
+    }
+
+    /// Advances the simulation for this frame and times the physics work.
+    fn update(&mut self) {
+        self.real_dt = f64::from(get_frame_time());
+        self.steps_this_frame = self.clock.advance(self.real_dt, DT);
+
+        let start = Instant::now();
+        for _ in 0..self.steps_this_frame {
+            self.scene.world.step_fixed();
+        }
+        self.physics_ms = start.elapsed().as_secs_f64() * 1000.0;
+
+        if self.camera.follow {
+            self.camera.set_target(self.scene.centre_of_mass());
+        }
+    }
+
+    fn draw(&self) {
+        clear_background(render::CLEAR_COLOR);
+
+        set_camera(&self.camera.to_camera3d());
+        render::draw_ground();
+        render::draw_world(&self.scene.world, self.view);
         set_default_camera();
 
-        draw_text(
-            format!("FPS: {}", get_fps()),
-            12.0,
-            30.0,
-            30.0,
-            Color::new(1.0, 0.85, 0.2, 1.0),
-        );
-        draw_text("Esc: quit", 12.0, 56.0, 20.0, LIGHTGRAY);
+        if self.hud_visible {
+            hud::draw(&self.stats());
+        }
+    }
 
-        next_frame().await;
+    fn stats(&self) -> HudStats {
+        let world = &self.scene.world;
+        let real_time_factor = if self.real_dt > 0.0 {
+            (f64::from(self.steps_this_frame) * DT / self.real_dt) as f32
+        } else {
+            0.0
+        };
+        HudStats {
+            fps: get_fps(),
+            sim_time: world.time,
+            real_time_factor,
+            steps_this_frame: self.steps_this_frame,
+            physics_ms: self.physics_ms,
+            kinetic: world.kinetic_energy(),
+            potential: world.potential_energy(),
+            spring: world.spring_energy(),
+            total: world.total_energy(),
+            max_speed: world.max_node_speed(),
+            max_strain: world.max_strain(),
+            broken_beams: world.broken_beam_count(),
+            nodes: world.node_count(),
+            beams: world.beam_count(),
+            paused: self.clock.is_paused(),
+            time_scale: self.clock.time_scale(),
+            behind: self.clock.is_behind(),
+            preset: self.scene.preset.label(),
+            view_mode: self.view.label(),
+        }
     }
 }
