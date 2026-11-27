@@ -57,6 +57,10 @@ corner. Press `Esc` to quit.
 | Right mouse drag | orbit the camera |
 | Mouse wheel | zoom (1 to 200 m) |
 
+Spawning (`1`, `2`) and resetting (`R`) frame the camera on the whole drop
+extent, ground to spawn height, so the 10 m soft cube stays in view. The framing
+keeps the current orbit angles; the mouse drag and wheel then move it freely.
+
 ### Debug view
 
 - Beams are coloured by axial strain: blue in compression, grey at rest, red in
@@ -81,10 +85,13 @@ cargo run --release -p aeth_game -- --auto-shots
 
 Runs a scripted session driven by simulated time only and writes 1280x720 PNGs
 to `docs/screenshots/`: `cube_t0.png` (t = 0 s), `cube_impact.png` (0.65 s),
-`cube_rest.png` (3.0 s), `soft_impact.png` (1.44 s) and `soft_rest.png`
-(5.0 s). Each shot prints its telemetry (sim time, max strain, max node speed,
-lowest node y, broken beams) and pixel statistics, and the process exits with
-code 1 if any frame has under 0.5 % non-background pixels.
+`cube_rest.png` (3.0 s), `soft_spawn.png` (0 s, whole drop extent framed),
+`soft_impact.png` (1.44 s) and `soft_rest.png` (5.0 s). Each shot prints its
+telemetry (sim time, max strain, max node speed, lowest node y, broken beams)
+and pixel statistics. `soft_spawn.png` additionally prints the projected
+normalised device coordinates of the ground origin and the body centre. The
+process exits with code 1 if any frame has under 0.5 % non-background pixels or
+if either framed point falls outside `[-1, 1]` in x or y.
 
 ## Physics core
 
