@@ -4,6 +4,9 @@
 //! rotating 3D cube and an FPS counter, and closes on Esc. It contains no
 //! simulation code; physics will live in the `aeth_physics` crate.
 
+mod camera;
+mod sim_clock;
+
 use macroquad::prelude::*;
 
 /// Title shown in the OS title bar.
