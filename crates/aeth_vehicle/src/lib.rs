@@ -31,6 +31,7 @@
 
 mod error;
 mod format;
+pub mod sedan;
 mod vehicle;
 
 pub use error::VehicleError;
