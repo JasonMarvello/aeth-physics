@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/aeth_physics", "crates/aeth_game"]
+members = ["crates/aeth_physics", "crates/aeth_vehicle", "crates/aeth_game"]
 
 [workspace.package]
 version = "0.1.0"

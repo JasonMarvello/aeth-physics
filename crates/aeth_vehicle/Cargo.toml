@@ -1,0 +1,14 @@
+[package]
+name = "aeth_vehicle"
+description = "Vehicle definitions for Aeth Physics: JSON format, validation and world building"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+aeth_physics = { path = "../aeth_physics" }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
