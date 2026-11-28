@@ -33,7 +33,9 @@ mod error;
 mod format;
 pub mod sedan;
 mod vehicle;
+pub mod wheel;
 
 pub use error::VehicleError;
 pub use format::{BeamDef, BeamTypeDef, NodeDef, VehicleDef, WheelDef, VERSION};
 pub use vehicle::Vehicle;
+pub use wheel::{apply_steering, Steering, Wheel, MAX_STEER_ANGLE, STEER_RATE_PER_S};

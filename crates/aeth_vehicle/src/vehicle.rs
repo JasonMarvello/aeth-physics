@@ -6,6 +6,7 @@ use aeth_physics::{DVec3, Node, World};
 
 use crate::error::VehicleError;
 use crate::format::VehicleDef;
+use crate::wheel::{self, Wheel};
 
 /// A vehicle that is ready to simulate.
 #[derive(Clone, Debug)]
@@ -18,6 +19,8 @@ pub struct Vehicle {
     pub name: String,
     /// Document version of the definition.
     pub version: u32,
+    /// Wheels resolved against `world`, in document order.
+    pub wheels: Vec<Wheel>,
 }
 
 impl VehicleDef {
@@ -57,6 +60,8 @@ impl VehicleDef {
             indices.insert(node.name.as_str(), index);
         }
 
+        let mut beam_pairs: HashMap<(usize, usize), usize> =
+            HashMap::with_capacity(self.beams.len());
         for (beam_index, beam) in self.beams.iter().enumerate() {
             let Some(&a) = indices.get(beam.a.as_str()) else {
                 return Err(VehicleError::UnknownNode {
@@ -76,7 +81,7 @@ impl VehicleDef {
                     id: beam.beam_type.clone(),
                 });
             };
-            world.connect(
+            let slot = world.connect(
                 a,
                 b,
                 beam_type.stiffness,
@@ -84,13 +89,18 @@ impl VehicleDef {
                 beam_type.yield_strain_or_infinite(),
                 beam_type.break_strain_or_infinite(),
             )?;
+            let key = if a < b { (a, b) } else { (b, a) };
+            beam_pairs.insert(key, slot);
         }
+
+        let wheels = wheel::resolve(self, &world, &indices, &beam_pairs)?;
 
         Ok(Vehicle {
             world,
             node_names: self.nodes.iter().map(|node| node.name.clone()).collect(),
             name: self.name.clone(),
             version: self.version,
+            wheels,
         })
     }
 }

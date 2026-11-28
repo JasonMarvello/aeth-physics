@@ -1,7 +1,7 @@
 //! The wheel section of the document: parsing, validation and rejection.
 
 use aeth_physics::DVec3;
-use aeth_vehicle::{VehicleDef, VehicleError};
+use aeth_vehicle::{Steering, Vehicle, VehicleDef, VehicleError, MAX_STEER_ANGLE};
 
 /// One beam type with no plastic flow and no breaking.
 const FRAME: &str = r#""frame": { "stiffness": 1000.0, "damping": 10.0, "yield_strain": null, "break_strain": null }"#;
@@ -220,4 +220,165 @@ fn every_beam_the_wheel_needs_is_required() {
             "removing {a}-{b}: got {error:?}"
         );
     }
+}
+
+/// The valid document, built at the origin.
+fn build() -> Vehicle {
+    let def = load(&valid_document());
+    match def.build(DVec3::ZERO) {
+        Ok(vehicle) => vehicle,
+        Err(error) => panic!("build failed: {error}"),
+    }
+}
+
+#[test]
+fn the_built_wheel_resolves_every_handle() {
+    let vehicle = build();
+    assert_eq!(vehicle.wheels.len(), 1);
+    let wheel = &vehicle.wheels[0];
+    assert_eq!(wheel.name, "left");
+    assert_eq!(Some(wheel.hub), vehicle.node_index("hub"));
+    assert_eq!(Some(wheel.mount), vehicle.node_index("mount"));
+    assert_eq!(Some(wheel.knuckle), vehicle.node_index("knuckle"));
+    assert_eq!(Some(wheel.steer_link), vehicle.node_index("link"));
+    assert_eq!(wheel.ring.len(), 3);
+    assert_eq!(wheel.ring_beams.len(), 3);
+    assert_eq!(wheel.spoke_beams.len(), 3);
+    assert!(wheel.steerable);
+    assert!((wheel.arm_len - 0.12).abs() < 1e-12);
+    assert!((wheel.arm_dir - DVec3::new(-1.0, 0.0, 0.0)).length() < 1e-12);
+    assert_eq!(
+        vehicle.wheel("left").map(|found| found.hub),
+        Some(wheel.hub)
+    );
+    assert!(vehicle.wheel("right").is_none());
+
+    let mut beams = wheel.ring_beams.clone();
+    beams.extend(&wheel.spoke_beams);
+    beams.extend([wheel.suspension_beam, wheel.arm_beam, wheel.tie_rod_beam]);
+    for index in beams {
+        assert!(
+            vehicle.world.beams.get(index).is_some(),
+            "beam {index} missing"
+        );
+    }
+}
+
+#[test]
+fn a_centred_wheel_reports_zero_steer_and_its_built_length() {
+    let vehicle = build();
+    let wheel = &vehicle.wheels[0];
+    let angle = match wheel.steer_angle(&vehicle.world) {
+        Some(angle) => angle,
+        None => panic!("the steering arm must be usable"),
+    };
+    assert!(angle.abs() < 1e-12, "a centred wheel reads {angle} rad");
+
+    let neutral = match wheel.tie_rod_length(&vehicle.world, 0.0) {
+        Some(length) => length,
+        None => panic!("the tie rod length must exist"),
+    };
+    let rest = vehicle.world.beams[wheel.tie_rod_beam].rest_len;
+    assert!(
+        (neutral - rest).abs() < 1e-12,
+        "the zero angle length {neutral} must equal the built rest length {rest}"
+    );
+}
+
+#[test]
+fn the_tie_rod_changes_length_in_both_steering_directions() {
+    let vehicle = build();
+    let wheel = &vehicle.wheels[0];
+    let neutral = vehicle.world.beams[wheel.tie_rod_beam].rest_len;
+    // The link sits behind the hub, so one direction pulls the knuckle towards
+    // it and the other pushes it away: a rigid rod has to lengthen one way.
+    let left = match wheel.tie_rod_length(&vehicle.world, MAX_STEER_ANGLE) {
+        Some(length) => length,
+        None => panic!("the tie rod length must exist at full left lock"),
+    };
+    let right = match wheel.tie_rod_length(&vehicle.world, -MAX_STEER_ANGLE) {
+        Some(length) => length,
+        None => panic!("the tie rod length must exist at full right lock"),
+    };
+    assert!(
+        left < neutral,
+        "left lock must shorten: {left} vs {neutral}"
+    );
+    assert!(
+        right > neutral,
+        "right lock must lengthen: {right} vs {neutral}"
+    );
+    assert!(
+        right - neutral < 0.06,
+        "a 4 cm move, got {}",
+        right - neutral
+    );
+}
+
+#[test]
+fn steering_writes_only_steerable_links() {
+    for steerable in [true, false] {
+        let wheel = WHEEL.replace(
+            r#""steerable": true"#,
+            &format!(r#""steerable": {steerable}"#),
+        );
+        let def = load(&document(&ALL_BEAMS, Some(&wheel)));
+        let mut vehicle = match def.build(DVec3::ZERO) {
+            Ok(vehicle) => vehicle,
+            Err(error) => panic!("build failed: {error}"),
+        };
+        let tie_rod = vehicle.wheels[0].tie_rod_beam;
+        let before = vehicle.world.beams[tie_rod].rest_len;
+
+        let mut steering = Steering::new();
+        {
+            let Vehicle { wheels, world, .. } = &mut vehicle;
+            for _ in 0..1200 {
+                steering.update(&wheels[..], world, 1.0 / 2000.0, MAX_STEER_ANGLE);
+            }
+        }
+
+        let after = vehicle.world.beams[tie_rod].rest_len;
+        assert!((steering.angle() - MAX_STEER_ANGLE).abs() < 1e-12);
+        if steerable {
+            assert!(
+                before - after > 1.0e-3,
+                "a steerable link must shorten: {before} -> {after}"
+            );
+        } else {
+            assert_eq!(after, before, "a fixed link must keep its rest length");
+        }
+    }
+}
+
+#[test]
+fn the_steering_ramp_is_rate_limited_and_clamped() {
+    let mut vehicle = build();
+    let mut steering = Steering::new();
+    let dt: f64 = 1.0 / 2000.0;
+    let steps = (0.5 / dt).round() as usize;
+    {
+        let Vehicle { wheels, world, .. } = &mut vehicle;
+        for _ in 0..steps {
+            steering.update(&wheels[..], world, dt, MAX_STEER_ANGLE);
+        }
+    }
+    assert!(
+        (steering.angle() - MAX_STEER_ANGLE).abs() < 1e-9,
+        "half a second should reach full lock, got {}",
+        steering.angle()
+    );
+
+    {
+        let Vehicle { wheels, world, .. } = &mut vehicle;
+        steering.update(&wheels[..], world, dt, 90.0 * std::f64::consts::PI / 180.0);
+    }
+    assert!(
+        (steering.angle() - MAX_STEER_ANGLE).abs() < 1e-12,
+        "an out of range target must clamp to full lock, got {}",
+        steering.angle()
+    );
+
+    assert!(!steering.update(&[], &mut vehicle.world, 0.0, 0.0));
+    assert!(!steering.update(&[], &mut vehicle.world, -0.01, 0.0));
 }
