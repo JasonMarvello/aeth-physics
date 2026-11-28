@@ -98,6 +98,38 @@ pub enum VehicleError {
     },
     /// The physics crate rejected a beam while the world was being built.
     Physics(BeamError),
+    /// Two wheels share one name.
+    DuplicateWheelName(String),
+    /// A wheel references a node name that does not exist.
+    UnknownWheelNode {
+        /// Name of the wheel.
+        wheel: String,
+        /// The name that could not be resolved.
+        name: String,
+    },
+    /// A wheel radius is not finite and positive.
+    InvalidWheelRadius {
+        /// Name of the wheel.
+        wheel: String,
+        /// The rejected radius in metres.
+        value: f64,
+    },
+    /// A wheel ring is too short, repeats a node, or overlaps the linkage.
+    InvalidWheelRing {
+        /// Name of the wheel.
+        wheel: String,
+        /// Why the ring was rejected.
+        reason: &'static str,
+    },
+    /// A beam the wheel needs is missing from the document.
+    MissingWheelBeam {
+        /// Name of the wheel.
+        wheel: String,
+        /// Name of the first endpoint.
+        a: String,
+        /// Name of the second endpoint.
+        b: String,
+    },
 }
 
 impl fmt::Display for VehicleError {
@@ -145,6 +177,20 @@ impl fmt::Display for VehicleError {
                 write!(f, "beam type `{id}` has an out of range {field}: {value}")
             }
             Self::Physics(error) => write!(f, "physics rejected a beam: {error}"),
+            Self::DuplicateWheelName(name) => write!(f, "duplicate wheel name `{name}`"),
+            Self::UnknownWheelNode { wheel, name } => {
+                write!(f, "wheel `{wheel}` references unknown node `{name}`")
+            }
+            Self::InvalidWheelRadius { wheel, value } => write!(
+                f,
+                "wheel `{wheel}` radius must be finite and positive, got {value}"
+            ),
+            Self::InvalidWheelRing { wheel, reason } => {
+                write!(f, "wheel `{wheel}` has an invalid ring: {reason}")
+            }
+            Self::MissingWheelBeam { wheel, a, b } => {
+                write!(f, "wheel `{wheel}` needs a beam between `{a}` and `{b}`")
+            }
         }
     }
 }

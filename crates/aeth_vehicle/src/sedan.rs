@@ -104,6 +104,7 @@ pub fn definition() -> VehicleDef {
         beam_types,
         nodes,
         beams: lattice_beams(),
+        wheels: Vec::new(),
     }
 }
 

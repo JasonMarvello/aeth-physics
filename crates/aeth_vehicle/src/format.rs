@@ -28,6 +28,10 @@ pub struct VehicleDef {
     pub nodes: Vec<NodeDef>,
     /// Beams in the order they are added to the world.
     pub beams: Vec<BeamDef>,
+    /// Wheels bolted to the chassis, in the order they are built. Optional, so
+    /// a chassis-only document stays valid.
+    #[serde(default)]
+    pub wheels: Vec<WheelDef>,
 }
 
 /// Spring parameters shared by every beam of one type.
@@ -94,6 +98,37 @@ pub struct BeamDef {
     /// Id of the beam type this beam uses.
     #[serde(rename = "type")]
     pub beam_type: String,
+}
+
+/// One wheel: a tyre ring around a hub, hung from a chassis mount node, with a
+/// steering arm and a tie rod.
+///
+/// The beams a wheel needs are looked up by node pair, so they must be present
+/// in [`VehicleDef::beams`]: `mount`-`hub` (suspension), `hub`-`knuckle`
+/// (steering arm), `knuckle`-`steer_link` (tie rod), each pair of neighbours in
+/// `ring` including the wrap from the last node back to the first, and
+/// `hub`-ring for every ring node (spokes).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WheelDef {
+    /// Unique wheel name, for example `"front_left"`.
+    pub name: String,
+    /// Node at the centre of the wheel.
+    pub hub: String,
+    /// Chassis node the suspension spring hangs from.
+    pub mount: String,
+    /// Node at the end of the steering arm, offset from the hub.
+    pub knuckle: String,
+    /// Chassis node the tie rod pulls the knuckle towards.
+    pub steer_link: String,
+    /// Tyre radius in metres: the distance from the hub to each ring node.
+    pub radius: f64,
+    /// Whether the steering system may change this wheel's tie rod rest length.
+    #[serde(default)]
+    pub steerable: bool,
+    /// Ring node names in angular order; the ring closes from the last node
+    /// back to the first.
+    pub ring: Vec<String>,
 }
 
 impl VehicleDef {
@@ -236,6 +271,112 @@ impl VehicleDef {
             }
         }
 
+        self.validate_wheels(&indices, &seen)?;
+        Ok(())
+    }
+
+    /// Checks every wheel against the node and beam tables.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`VehicleError::DuplicateWheelName`] for a repeated wheel name,
+    /// [`VehicleError::InvalidWheelRadius`] for a radius that is not finite and
+    /// positive, [`VehicleError::UnknownWheelNode`] for a name that does not
+    /// exist, [`VehicleError::InvalidWheelRing`] when a wheel reuses a node or
+    /// its ring is too short, and [`VehicleError::MissingWheelBeam`] when one of
+    /// the beams the wheel needs is absent.
+    fn validate_wheels(
+        &self,
+        indices: &HashMap<&str, usize>,
+        pairs: &HashSet<(usize, usize)>,
+    ) -> Result<(), VehicleError> {
+        let mut names: HashSet<&str> = HashSet::with_capacity(self.wheels.len());
+        for wheel in &self.wheels {
+            if !names.insert(wheel.name.as_str()) {
+                return Err(VehicleError::DuplicateWheelName(wheel.name.clone()));
+            }
+            if !wheel.radius.is_finite() || wheel.radius <= 0.0 {
+                return Err(VehicleError::InvalidWheelRadius {
+                    wheel: wheel.name.clone(),
+                    value: wheel.radius,
+                });
+            }
+
+            let Some(&hub) = indices.get(wheel.hub.as_str()) else {
+                return Err(VehicleError::UnknownWheelNode {
+                    wheel: wheel.name.clone(),
+                    name: wheel.hub.clone(),
+                });
+            };
+            let Some(&mount) = indices.get(wheel.mount.as_str()) else {
+                return Err(VehicleError::UnknownWheelNode {
+                    wheel: wheel.name.clone(),
+                    name: wheel.mount.clone(),
+                });
+            };
+            let Some(&knuckle) = indices.get(wheel.knuckle.as_str()) else {
+                return Err(VehicleError::UnknownWheelNode {
+                    wheel: wheel.name.clone(),
+                    name: wheel.knuckle.clone(),
+                });
+            };
+            let Some(&link) = indices.get(wheel.steer_link.as_str()) else {
+                return Err(VehicleError::UnknownWheelNode {
+                    wheel: wheel.name.clone(),
+                    name: wheel.steer_link.clone(),
+                });
+            };
+
+            let mut members: HashSet<usize> = HashSet::with_capacity(wheel.ring.len() + 4);
+            for index in [hub, mount, knuckle, link] {
+                if !members.insert(index) {
+                    return Err(VehicleError::InvalidWheelRing {
+                        wheel: wheel.name.clone(),
+                        reason:
+                            "the hub, mount, knuckle and steer link must be four different nodes",
+                    });
+                }
+            }
+
+            if wheel.ring.len() < 3 {
+                return Err(VehicleError::InvalidWheelRing {
+                    wheel: wheel.name.clone(),
+                    reason: "a tyre ring needs at least three nodes",
+                });
+            }
+            let mut ring: Vec<(usize, &str)> = Vec::with_capacity(wheel.ring.len());
+            for name in &wheel.ring {
+                let Some(&index) = indices.get(name.as_str()) else {
+                    return Err(VehicleError::UnknownWheelNode {
+                        wheel: wheel.name.clone(),
+                        name: name.clone(),
+                    });
+                };
+                if !members.insert(index) {
+                    return Err(VehicleError::InvalidWheelRing {
+                        wheel: wheel.name.clone(),
+                        reason: "ring nodes must be unique and separate from the hub and linkage",
+                    });
+                }
+                ring.push((index, name.as_str()));
+            }
+
+            require_wheel_beam(pairs, wheel, mount, hub, &wheel.mount, &wheel.hub)?;
+            require_wheel_beam(pairs, wheel, hub, knuckle, &wheel.hub, &wheel.knuckle)?;
+            require_wheel_beam(
+                pairs,
+                wheel,
+                knuckle,
+                link,
+                &wheel.knuckle,
+                &wheel.steer_link,
+            )?;
+            for (position, (index, name)) in ring.iter().enumerate() {
+                let (next_index, next_name) = ring[(position + 1) % ring.len()];
+                require_wheel_beam(pairs, wheel, *index, next_index, name, next_name)?;
+                require_wheel_beam(pairs, wheel, hub, *index, &wheel.hub, name)?;
+            }
+        }
         Ok(())
     }
 
@@ -248,6 +389,26 @@ impl VehicleDef {
     pub fn lowest_node_y(&self) -> Option<f64> {
         self.nodes.iter().map(|node| node.pos[1]).reduce(f64::min)
     }
+}
+
+/// Rejects a wheel whose required beam between `a` and `b` is missing.
+fn require_wheel_beam(
+    pairs: &HashSet<(usize, usize)>,
+    wheel: &WheelDef,
+    a: usize,
+    b: usize,
+    a_name: &str,
+    b_name: &str,
+) -> Result<(), VehicleError> {
+    let key = if a < b { (a, b) } else { (b, a) };
+    if pairs.contains(&key) {
+        return Ok(());
+    }
+    Err(VehicleError::MissingWheelBeam {
+        wheel: wheel.name.clone(),
+        a: a_name.to_owned(),
+        b: b_name.to_owned(),
+    })
 }
 
 /// Rejects a beam type value that the physics crate would refuse.

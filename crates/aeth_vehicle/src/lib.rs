@@ -35,5 +35,5 @@ pub mod sedan;
 mod vehicle;
 
 pub use error::VehicleError;
-pub use format::{BeamDef, BeamTypeDef, NodeDef, VehicleDef, VERSION};
+pub use format::{BeamDef, BeamTypeDef, NodeDef, VehicleDef, WheelDef, VERSION};
 pub use vehicle::Vehicle;
