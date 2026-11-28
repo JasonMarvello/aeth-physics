@@ -7,9 +7,10 @@ The project is split so that the simulation stays headless and testable:
 | Path                   | Contents                                                       |
 | ---------------------- | -------------------------------------------------------------- |
 | `crates/aeth_physics`  | Physics library: no graphics, no I/O, `#![forbid(unsafe_code)]` |
+| `crates/aeth_vehicle`  | Vehicle JSON format, loader and the generated sedan chassis     |
 | `crates/aeth_game`     | Game binary: window, input and rendering (macroquad)            |
-| `vehicles/`            | Vehicle definitions (reserved for later tasks)                  |
-| `docs/`                | Design and technical documentation (reserved for later tasks)   |
+| `vehicles/`            | Vehicle definitions: `sedan.json`, written by the generator      |
+| `docs/`                | Documentation, including [`docs/vehicle-format.md`](docs/vehicle-format.md) and screenshots |
 
 `knowledge.md` in the repository root holds the rules the project is developed
 under.
@@ -49,6 +50,7 @@ corner. Press `Esc` to quit.
 | `[` / `]` | slower / faster time scale (`1.0`, `0.5`, `0.25`, `0.1`, `0.05`) |
 | `1` | spawn the elastic cube, dropped from 2 m |
 | `2` | spawn the soft plastic cube, dropped from 10 m |
+| `3` | spawn the sedan chassis, dropped from 0.5 m |
 | `K` | shove every node `+5 m/s` along `+x` |
 | `R` | reset the current preset |
 | `Tab` | cycle view mode: lines+nodes, lines, nodes |
@@ -57,9 +59,11 @@ corner. Press `Esc` to quit.
 | Right mouse drag | orbit the camera |
 | Mouse wheel | zoom (1 to 200 m) |
 
-Spawning (`1`, `2`) and resetting (`R`) frame the camera on the whole drop
+Spawning (`1`, `2`, `3`) and resetting (`R`) frame the camera on the whole drop
 extent, ground to spawn height, so the 10 m soft cube stays in view. The framing
-keeps the current orbit angles; the mouse drag and wheel then move it freely.
+also pulls back for the body's bounding radius, which is what keeps the 5 m
+sedan chassis fully visible; the cube presets keep their previous distances. It
+keeps the current orbit angles, and the mouse drag and wheel then move it freely.
 
 ### Debug view
 
@@ -86,12 +90,15 @@ cargo run --release -p aeth_game -- --auto-shots
 Runs a scripted session driven by simulated time only and writes 1280x720 PNGs
 to `docs/screenshots/`: `cube_t0.png` (t = 0 s), `cube_impact.png` (0.65 s),
 `cube_rest.png` (3.0 s), `soft_spawn.png` (0 s, whole drop extent framed),
-`soft_impact.png` (1.44 s) and `soft_rest.png` (5.0 s). Each shot prints its
-telemetry (sim time, max strain, max node speed, lowest node y, broken beams)
-and pixel statistics. `soft_spawn.png` additionally prints the projected
-normalised device coordinates of the ground origin and the body centre. The
-process exits with code 1 if any frame has under 0.5 % non-background pixels or
-if either framed point falls outside `[-1, 1]` in x or y.
+`soft_impact.png` (1.44 s), `soft_rest.png` (5.0 s), `sedan_spawn.png` (0 s) and
+`sedan_rest.png` (4.0 s). Each shot prints its telemetry (sim time, max strain,
+max node speed, lowest node y, broken beams) and pixel statistics.
+`soft_spawn.png` additionally prints the projected normalised device
+coordinates of the ground origin and the body centre; the two sedan shots
+project **every** node and print the worst `|ndc.x|`, the worst `|ndc.y|` and
+the number of nodes outside the viewport. The process exits with code 1 if any
+frame has under 0.5 % non-background pixels, if a framed point falls outside
+`[-1, 1]` in x or y, or if any sedan node leaves the viewport.
 
 ## Physics core
 
@@ -133,6 +140,29 @@ cargo run --release -p aeth_physics --example bench       # 300 nodes / 1000 bea
 On the development machine (AMD Ryzen 7 6800H, 8 cores) the bench mesh runs at
 about 50,000 steps/s, against a 20,000 steps/s target.
 
+## Vehicle data
+
+`crates/aeth_vehicle` owns the vehicle format: a version 1 JSON document of
+named nodes, beams and beam types that the loader validates and turns into a
+`World`. The full schema, the unit and axis conventions (`+x` forward, `+y` up,
+`+z` right), the validation errors and the measured stability are documented in
+[`docs/vehicle-format.md`](docs/vehicle-format.md).
+
+The game embeds `vehicles/sedan.json` with `include_str!`, so the binary works
+from any working directory. That file is generated, never edited by hand:
+
+```sh
+cargo run -p aeth_vehicle --example gen_sedan              # rewrite vehicles/sedan.json
+cargo run --release -p aeth_vehicle --example bench_sedan # 45 nodes / 296 beams, steps per second
+```
+
+The sedan is a 5 x 3 x 3 lattice: 45 nodes, 296 beams (96 `frame` edges and 200
+`brace` diagonals), 1000 kg with the two front stations carrying the engine at
+1.4x the per-node mass. `max_stable_dt()` is 2.4468 ms against the fixed 0.5 ms
+step, and the bench chassis runs at about 16,500 steps/s on the development
+machine. A test compares the generator's output with the committed file byte
+for byte, so the two cannot drift apart.
+
 ## Checks
 
 ```sh
@@ -146,6 +176,7 @@ cargo build --release
 
 - [`macroquad`](https://crates.io/crates/macroquad) `=0.4.16` (MIT/Apache-2.0) — windowing, input and 3D/2D drawing for `aeth_game`.
 - [`glam`](https://crates.io/crates/glam) `=0.27.0` (MIT/Apache-2.0) — `f64` vector math (`DVec3`) for `aeth_physics`.
+- [`serde`](https://crates.io/crates/serde) `=1.0.229` (MIT/Apache-2.0) with the `derive` feature, and [`serde_json`](https://crates.io/crates/serde_json) `=1.0.154` (MIT/Apache-2.0) — vehicle JSON for `aeth_vehicle` only.
 
 Both are pinned to exact versions in their `Cargo.toml`.
 
