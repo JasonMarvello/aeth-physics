@@ -38,45 +38,68 @@ struct Shot {
     /// Frame the whole spawn extent with [`OrbitCamera::frame_scene`] instead of
     /// aiming at the body centre of mass.
     frame_spawn: bool,
+    /// Project every node and count the shot as badly framed if one falls
+    /// outside the viewport.
+    check_all_nodes: bool,
 }
 
 /// The scripted moments: preset, simulated time and output file.
-const SHOTS: [Shot; 6] = [
+const SHOTS: [Shot; 8] = [
     Shot {
         preset: Preset::ElasticCube,
         time: 0.0,
         file: "cube_t0.png",
         frame_spawn: false,
+        check_all_nodes: false,
     },
     Shot {
         preset: Preset::ElasticCube,
         time: 0.65,
         file: "cube_impact.png",
         frame_spawn: false,
+        check_all_nodes: false,
     },
     Shot {
         preset: Preset::ElasticCube,
         time: 3.0,
         file: "cube_rest.png",
         frame_spawn: false,
+        check_all_nodes: false,
     },
     Shot {
         preset: Preset::SoftCube,
         time: 0.0,
         file: "soft_spawn.png",
         frame_spawn: true,
+        check_all_nodes: false,
     },
     Shot {
         preset: Preset::SoftCube,
         time: 1.44,
         file: "soft_impact.png",
         frame_spawn: false,
+        check_all_nodes: false,
     },
     Shot {
         preset: Preset::SoftCube,
         time: 5.0,
         file: "soft_rest.png",
         frame_spawn: false,
+        check_all_nodes: false,
+    },
+    Shot {
+        preset: Preset::Sedan,
+        time: 0.0,
+        file: "sedan_spawn.png",
+        frame_spawn: true,
+        check_all_nodes: true,
+    },
+    Shot {
+        preset: Preset::Sedan,
+        time: 4.0,
+        file: "sedan_rest.png",
+        frame_spawn: true,
+        check_all_nodes: true,
     },
 ];
 
@@ -232,6 +255,32 @@ pub async fn run() -> i32 {
             if !inside_view(origin) || !inside_view(centre) {
                 any_bad_framing = true;
                 eprintln!("  ERROR: {path} does not contain the ground origin and the body centre");
+            }
+        }
+
+        if shot.check_all_nodes {
+            let aspect = f32::from(TARGET_WIDTH) / f32::from(TARGET_HEIGHT);
+            let mut outside = 0_usize;
+            let mut worst_x: f32 = 0.0;
+            let mut worst_y: f32 = 0.0;
+            for node in &world.nodes {
+                let point = Vec3::new(node.pos.x as f32, node.pos.y as f32, node.pos.z as f32);
+                let ndc = ndc_of(&camera, point, aspect);
+                if !inside_view(ndc) {
+                    outside += 1;
+                }
+                if ndc.is_finite() {
+                    worst_x = worst_x.max(ndc.x.abs());
+                    worst_y = worst_y.max(ndc.y.abs());
+                }
+            }
+            println!(
+                "  all nodes: {} projected | outside view {outside} | worst |ndc.x| {worst_x:.3} | worst |ndc.y| {worst_y:.3}",
+                world.nodes.len()
+            );
+            if outside > 0 {
+                any_bad_framing = true;
+                eprintln!("  ERROR: {path} has {outside} nodes outside the viewport");
             }
         }
 

@@ -13,6 +13,7 @@ name = "aeth_game"
 version = "0.1.0"
 dependencies = [
  "aeth_physics",
+ "aeth_vehicle",
  "macroquad",
 ]
 
