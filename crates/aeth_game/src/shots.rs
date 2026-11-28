@@ -138,7 +138,12 @@ pub async fn run() -> i32 {
         camera.pitch = SHOT_PITCH;
         camera.distance = SHOT_DISTANCE;
         if shot.frame_spawn {
-            camera.frame_scene(com.x, com.z, scene.highest_node_y());
+            camera.frame_scene(
+                com.x,
+                com.z,
+                scene.highest_node_y(),
+                scene.bounding_radius(),
+            );
         } else {
             camera.set_target(com);
         }

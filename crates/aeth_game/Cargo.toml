@@ -14,4 +14,5 @@ path = "src/main.rs"
 
 [dependencies]
 aeth_physics = { path = "../aeth_physics" }
+aeth_vehicle = { path = "../aeth_vehicle" }
 macroquad = "=0.4.16"

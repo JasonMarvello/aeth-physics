@@ -32,6 +32,26 @@ const Z_FAR: f32 = 10_000.0;
 /// also the default orbit distance.
 const MIN_FRAMING_DISTANCE: f32 = 4.5;
 
+/// Margin applied to the bounding-radius fit: 20 % over the exact fit, times a
+/// further 30 % because a body is a box rather than a sphere.
+pub const RADIUS_MARGIN: f32 = 1.2 * 1.3;
+
+/// Distance at which a body of the given bounding radius fits the vertical
+/// field of view with [`RADIUS_MARGIN`] to spare.
+///
+/// This is the horizontal-size half of framing: a 5 m long car needs far more
+/// distance than its height alone asks for. A radius that is zero, negative or
+/// not finite returns 0, which leaves the vertical fit in charge.
+#[must_use]
+pub fn radius_framing_distance(radius: f32, fovy: f32) -> f32 {
+    let tan_half_fovy = (fovy / 2.0).tan();
+    if tan_half_fovy > 0.0 && radius.is_finite() && radius > 0.0 {
+        RADIUS_MARGIN * radius / tan_half_fovy
+    } else {
+        0.0
+    }
+}
+
 /// Target height and orbit distance that keep every `y` in
 /// `[0, max_y + 0.5]` inside the vertical field of view.
 ///
@@ -135,13 +155,16 @@ impl OrbitCamera {
     }
 
     /// Frames a whole spawn extent: aims at the middle of `[0, max_y + 0.5]`
-    /// above `(com_x, com_z)` and pulls back until the range fits the vertical
-    /// field of view.
+    /// above `(com_x, com_z)` and pulls back until both the vertical range and
+    /// a body of the given `radius` fit the view.
     ///
-    /// `yaw` and `pitch` are left untouched, and the distance is clamped into
-    /// [`DISTANCE_RANGE`].
-    pub fn frame_scene(&mut self, com_x: f32, com_z: f32, max_y: f32) {
-        let (target_y, distance) = frame_vertical_extent(max_y, DEFAULT_FOVY);
+    /// The distance is the larger of [`frame_vertical_extent`] and
+    /// [`radius_framing_distance`], so a long body is framed by its horizontal
+    /// size as well. `yaw` and `pitch` are left untouched, and the distance is
+    /// clamped into [`DISTANCE_RANGE`].
+    pub fn frame_scene(&mut self, com_x: f32, com_z: f32, max_y: f32, radius: f32) {
+        let (target_y, vertical_distance) = frame_vertical_extent(max_y, DEFAULT_FOVY);
+        let distance = vertical_distance.max(radius_framing_distance(radius, DEFAULT_FOVY));
         self.target = vec3(com_x, target_y, com_z);
         self.distance = distance.clamp(DISTANCE_RANGE.0, DISTANCE_RANGE.1);
     }
@@ -290,7 +313,7 @@ mod tests {
         camera.yaw = 0.75;
         camera.pitch = 0.32;
         camera.follow = true;
-        camera.frame_scene(2.0, -3.0, 10.5);
+        camera.frame_scene(2.0, -3.0, 10.5, 0.0);
 
         assert!((camera.yaw - 0.75).abs() < 1e-6, "yaw changed");
         assert!((camera.pitch - 0.32).abs() < 1e-6, "pitch changed");
@@ -305,7 +328,7 @@ mod tests {
         );
         assert!(camera.distance >= DISTANCE_RANGE.0 && camera.distance <= DISTANCE_RANGE.1);
 
-        camera.frame_scene(0.0, 0.0, 10_000.0);
+        camera.frame_scene(0.0, 0.0, 10_000.0, 0.0);
         assert!(
             (camera.distance - DISTANCE_RANGE.1).abs() < 1e-6,
             "distance {} did not clamp to {}",
@@ -327,7 +350,12 @@ mod tests {
             let mut camera = OrbitCamera::new();
             camera.yaw = 0.75;
             camera.pitch = 0.32;
-            camera.frame_scene(com.x, com.z, scene.highest_node_y());
+            camera.frame_scene(
+                com.x,
+                com.z,
+                scene.highest_node_y(),
+                scene.bounding_radius(),
+            );
 
             for (name, point) in [("ground origin", Vec3::ZERO), ("body centre", com)] {
                 let ndc = ndc_of(&camera, point, aspect);
@@ -339,6 +367,76 @@ mod tests {
                 assert!(
                     ndc.x.abs() <= 1.0 && ndc.y.abs() <= 1.0,
                     "{} {name} is outside the view: ndc ({:.3}, {:.3}, {:.3})",
+                    preset.label(),
+                    ndc.x,
+                    ndc.y,
+                    ndc.z
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn radius_framing_distance_matches_the_formula() {
+        let tan_half_fovy = (DEFAULT_FOVY / 2.0).tan();
+        for radius in [0.5_f32, 1.0, 2.265, 4.0] {
+            let expected = 1.2 * radius / tan_half_fovy * 1.3;
+            let actual = radius_framing_distance(radius, DEFAULT_FOVY);
+            assert!(
+                (actual - expected).abs() < 1e-4,
+                "radius {radius}: distance {actual} is not {expected}"
+            );
+            assert!((actual - RADIUS_MARGIN * radius / tan_half_fovy).abs() < 1e-4);
+        }
+        assert_eq!(radius_framing_distance(0.0, DEFAULT_FOVY), 0.0);
+        assert_eq!(radius_framing_distance(-1.0, DEFAULT_FOVY), 0.0);
+        assert_eq!(radius_framing_distance(f32::NAN, DEFAULT_FOVY), 0.0);
+    }
+
+    #[test]
+    fn a_long_body_pushes_the_camera_back() {
+        let radius = 2.265_f32;
+        let mut camera = OrbitCamera::new();
+        camera.frame_scene(0.0, 0.0, 1.5, radius);
+        let expected = radius_framing_distance(radius, DEFAULT_FOVY);
+        assert!(
+            (camera.distance - expected).abs() < 1e-4,
+            "distance {} is not the radius fit {expected}",
+            camera.distance
+        );
+
+        // A small body keeps the vertical fit, which is the larger distance.
+        let mut small = OrbitCamera::new();
+        small.frame_scene(0.0, 0.0, 10.5, 0.87);
+        let (_, vertical) = frame_vertical_extent(10.5, DEFAULT_FOVY);
+        assert!((small.distance - vertical).abs() < 1e-4);
+    }
+
+    #[test]
+    fn every_preset_frames_every_node_inside_the_view() {
+        let aspect = 16.0 / 9.0;
+        for preset in [Preset::ElasticCube, Preset::SoftCube, Preset::Sedan] {
+            let scene = match Scene::new(preset) {
+                Ok(scene) => scene,
+                Err(error) => panic!("could not build {}: {error}", preset.label()),
+            };
+            let com = scene.centre_of_mass();
+            let mut camera = OrbitCamera::new();
+            camera.yaw = 0.75;
+            camera.pitch = 0.32;
+            camera.frame_scene(
+                com.x,
+                com.z,
+                scene.highest_node_y(),
+                scene.bounding_radius(),
+            );
+
+            for node in &scene.world.nodes {
+                let point = vec3(node.pos.x as f32, node.pos.y as f32, node.pos.z as f32);
+                let ndc = ndc_of(&camera, point, aspect);
+                assert!(
+                    ndc.is_finite() && ndc.x.abs() <= 1.0 && ndc.y.abs() <= 1.0,
+                    "{} node at {point:?} is outside the view: ndc ({:.3}, {:.3}, {:.3})",
                     preset.label(),
                     ndc.x,
                     ndc.y,

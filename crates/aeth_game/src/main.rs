@@ -15,7 +15,7 @@ use macroquad::prelude::*;
 use camera::OrbitCamera;
 use hud::HudStats;
 use render::ViewMode;
-use scene::{Preset, Scene};
+use scene::{Preset, Scene, SceneError};
 use sim_clock::SimClock;
 
 /// Title shown in the OS title bar.
@@ -81,7 +81,7 @@ struct App {
 }
 
 impl App {
-    fn new() -> Result<Self, aeth_physics::BeamError> {
+    fn new() -> Result<Self, SceneError> {
         let scene = Scene::new(Preset::ElasticCube)?;
         let mut camera = OrbitCamera::new();
         frame_camera(&mut camera, &scene);
@@ -116,6 +116,9 @@ impl App {
         }
         if is_key_pressed(KeyCode::Key2) {
             self.spawn(Preset::SoftCube);
+        }
+        if is_key_pressed(KeyCode::Key3) {
+            self.spawn(Preset::Sedan);
         }
         if is_key_pressed(KeyCode::K) {
             self.scene.shove();
@@ -224,8 +227,13 @@ impl App {
 }
 
 /// Frames `scene` from `[0, highest node + 0.5]` using its centre of mass for
-/// the horizontal position.
+/// the horizontal position and its bounding radius for the horizontal size.
 fn frame_camera(camera: &mut OrbitCamera, scene: &Scene) {
     let com = scene.centre_of_mass();
-    camera.frame_scene(com.x, com.z, scene.highest_node_y());
+    camera.frame_scene(
+        com.x,
+        com.z,
+        scene.highest_node_y(),
+        scene.bounding_radius(),
+    );
 }
