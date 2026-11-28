@@ -13,6 +13,24 @@
       "damping": 300.0,
       "yield_strain": 0.03,
       "break_strain": 0.15
+    },
+    "steer": {
+      "stiffness": 600000.0,
+      "damping": 200.0,
+      "yield_strain": null,
+      "break_strain": null
+    },
+    "suspension": {
+      "stiffness": 150000.0,
+      "damping": 4000.0,
+      "yield_strain": null,
+      "break_strain": null
+    },
+    "tyre": {
+      "stiffness": 600000.0,
+      "damping": 150.0,
+      "yield_strain": null,
+      "break_strain": 0.5
     }
   },
   "nodes": [
@@ -510,6 +528,710 @@
       "mass": 26.819932999999878,
       "friction": 0.8,
       "radius": 0.05
+    },
+    {
+      "name": "front_left_mount",
+      "pos": [
+        1.5,
+        0.75,
+        -0.9
+      ],
+      "mass": 12.0,
+      "friction": 0.0,
+      "radius": 0.0
+    },
+    {
+      "name": "front_left_rack",
+      "pos": [
+        1.38,
+        0.36,
+        -0.45
+      ],
+      "mass": 6.0,
+      "friction": 0.0,
+      "radius": 0.0
+    },
+    {
+      "name": "front_left_knuckle",
+      "pos": [
+        1.38,
+        0.36,
+        -0.9
+      ],
+      "mass": 2.5,
+      "friction": 0.0,
+      "radius": 0.0
+    },
+    {
+      "name": "front_left_hub",
+      "pos": [
+        1.5,
+        0.36,
+        -0.9
+      ],
+      "mass": 12.0,
+      "friction": 0.0,
+      "radius": 0.0
+    },
+    {
+      "name": "front_left_ring0",
+      "pos": [
+        1.83,
+        0.36,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_left_ring1",
+      "pos": [
+        1.785788,
+        0.525,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_left_ring2",
+      "pos": [
+        1.665,
+        0.645788,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_left_ring3",
+      "pos": [
+        1.5,
+        0.69,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_left_ring4",
+      "pos": [
+        1.335,
+        0.645788,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_left_ring5",
+      "pos": [
+        1.214212,
+        0.525,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_left_ring6",
+      "pos": [
+        1.17,
+        0.36,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_left_ring7",
+      "pos": [
+        1.214212,
+        0.195,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_left_ring8",
+      "pos": [
+        1.335,
+        0.074212,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_left_ring9",
+      "pos": [
+        1.5,
+        0.03,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_left_ring10",
+      "pos": [
+        1.665,
+        0.074212,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_left_ring11",
+      "pos": [
+        1.785788,
+        0.195,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_right_mount",
+      "pos": [
+        1.5,
+        0.75,
+        0.9
+      ],
+      "mass": 12.0,
+      "friction": 0.0,
+      "radius": 0.0
+    },
+    {
+      "name": "front_right_rack",
+      "pos": [
+        1.38,
+        0.36,
+        0.45
+      ],
+      "mass": 6.0,
+      "friction": 0.0,
+      "radius": 0.0
+    },
+    {
+      "name": "front_right_knuckle",
+      "pos": [
+        1.38,
+        0.36,
+        0.9
+      ],
+      "mass": 2.5,
+      "friction": 0.0,
+      "radius": 0.0
+    },
+    {
+      "name": "front_right_hub",
+      "pos": [
+        1.5,
+        0.36,
+        0.9
+      ],
+      "mass": 12.0,
+      "friction": 0.0,
+      "radius": 0.0
+    },
+    {
+      "name": "front_right_ring0",
+      "pos": [
+        1.83,
+        0.36,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_right_ring1",
+      "pos": [
+        1.785788,
+        0.525,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_right_ring2",
+      "pos": [
+        1.665,
+        0.645788,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_right_ring3",
+      "pos": [
+        1.5,
+        0.69,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_right_ring4",
+      "pos": [
+        1.335,
+        0.645788,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_right_ring5",
+      "pos": [
+        1.214212,
+        0.525,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_right_ring6",
+      "pos": [
+        1.17,
+        0.36,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_right_ring7",
+      "pos": [
+        1.214212,
+        0.195,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_right_ring8",
+      "pos": [
+        1.335,
+        0.074212,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_right_ring9",
+      "pos": [
+        1.5,
+        0.03,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_right_ring10",
+      "pos": [
+        1.665,
+        0.074212,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "front_right_ring11",
+      "pos": [
+        1.785788,
+        0.195,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_left_mount",
+      "pos": [
+        -1.5,
+        0.75,
+        -0.9
+      ],
+      "mass": 12.0,
+      "friction": 0.0,
+      "radius": 0.0
+    },
+    {
+      "name": "rear_left_rack",
+      "pos": [
+        -1.62,
+        0.36,
+        -0.45
+      ],
+      "mass": 6.0,
+      "friction": 0.0,
+      "radius": 0.0
+    },
+    {
+      "name": "rear_left_knuckle",
+      "pos": [
+        -1.62,
+        0.36,
+        -0.9
+      ],
+      "mass": 2.5,
+      "friction": 0.0,
+      "radius": 0.0
+    },
+    {
+      "name": "rear_left_hub",
+      "pos": [
+        -1.5,
+        0.36,
+        -0.9
+      ],
+      "mass": 12.0,
+      "friction": 0.0,
+      "radius": 0.0
+    },
+    {
+      "name": "rear_left_ring0",
+      "pos": [
+        -1.17,
+        0.36,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_left_ring1",
+      "pos": [
+        -1.214212,
+        0.525,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_left_ring2",
+      "pos": [
+        -1.335,
+        0.645788,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_left_ring3",
+      "pos": [
+        -1.5,
+        0.69,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_left_ring4",
+      "pos": [
+        -1.665,
+        0.645788,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_left_ring5",
+      "pos": [
+        -1.785788,
+        0.525,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_left_ring6",
+      "pos": [
+        -1.83,
+        0.36,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_left_ring7",
+      "pos": [
+        -1.785788,
+        0.195,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_left_ring8",
+      "pos": [
+        -1.665,
+        0.074212,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_left_ring9",
+      "pos": [
+        -1.5,
+        0.03,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_left_ring10",
+      "pos": [
+        -1.335,
+        0.074212,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_left_ring11",
+      "pos": [
+        -1.214212,
+        0.195,
+        -0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_right_mount",
+      "pos": [
+        -1.5,
+        0.75,
+        0.9
+      ],
+      "mass": 12.0,
+      "friction": 0.0,
+      "radius": 0.0
+    },
+    {
+      "name": "rear_right_rack",
+      "pos": [
+        -1.62,
+        0.36,
+        0.45
+      ],
+      "mass": 6.0,
+      "friction": 0.0,
+      "radius": 0.0
+    },
+    {
+      "name": "rear_right_knuckle",
+      "pos": [
+        -1.62,
+        0.36,
+        0.9
+      ],
+      "mass": 2.5,
+      "friction": 0.0,
+      "radius": 0.0
+    },
+    {
+      "name": "rear_right_hub",
+      "pos": [
+        -1.5,
+        0.36,
+        0.9
+      ],
+      "mass": 12.0,
+      "friction": 0.0,
+      "radius": 0.0
+    },
+    {
+      "name": "rear_right_ring0",
+      "pos": [
+        -1.17,
+        0.36,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_right_ring1",
+      "pos": [
+        -1.214212,
+        0.525,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_right_ring2",
+      "pos": [
+        -1.335,
+        0.645788,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_right_ring3",
+      "pos": [
+        -1.5,
+        0.69,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_right_ring4",
+      "pos": [
+        -1.665,
+        0.645788,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_right_ring5",
+      "pos": [
+        -1.785788,
+        0.525,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_right_ring6",
+      "pos": [
+        -1.83,
+        0.36,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_right_ring7",
+      "pos": [
+        -1.785788,
+        0.195,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_right_ring8",
+      "pos": [
+        -1.665,
+        0.074212,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_right_ring9",
+      "pos": [
+        -1.5,
+        0.03,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_right_ring10",
+      "pos": [
+        -1.335,
+        0.074212,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
+    },
+    {
+      "name": "rear_right_ring11",
+      "pos": [
+        -1.214212,
+        0.195,
+        0.9
+      ],
+      "mass": 2.0,
+      "friction": 0.9,
+      "radius": 0.03
     }
   ],
   "beams": [
@@ -1992,7 +2714,800 @@
       "a": "x3_y2_z2",
       "b": "x4_y2_z2",
       "type": "frame"
+    },
+    {
+      "a": "front_left_mount",
+      "b": "x3_y1_z0",
+      "type": "frame"
+    },
+    {
+      "a": "front_left_mount",
+      "b": "x3_y2_z0",
+      "type": "frame"
+    },
+    {
+      "a": "front_left_mount",
+      "b": "x4_y1_z0",
+      "type": "frame"
+    },
+    {
+      "a": "front_left_mount",
+      "b": "x4_y2_z0",
+      "type": "frame"
+    },
+    {
+      "a": "front_left_rack",
+      "b": "x3_y0_z0",
+      "type": "frame"
+    },
+    {
+      "a": "front_left_rack",
+      "b": "x3_y0_z1",
+      "type": "frame"
+    },
+    {
+      "a": "front_left_rack",
+      "b": "x4_y0_z0",
+      "type": "frame"
+    },
+    {
+      "a": "front_left_rack",
+      "b": "x4_y0_z1",
+      "type": "frame"
+    },
+    {
+      "a": "front_left_mount",
+      "b": "front_left_hub",
+      "type": "suspension"
+    },
+    {
+      "a": "front_left_hub",
+      "b": "front_left_knuckle",
+      "type": "steer"
+    },
+    {
+      "a": "front_left_knuckle",
+      "b": "front_left_rack",
+      "type": "steer"
+    },
+    {
+      "a": "front_left_ring0",
+      "b": "front_left_ring1",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_ring1",
+      "b": "front_left_ring2",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_ring2",
+      "b": "front_left_ring3",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_ring3",
+      "b": "front_left_ring4",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_ring4",
+      "b": "front_left_ring5",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_ring5",
+      "b": "front_left_ring6",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_ring6",
+      "b": "front_left_ring7",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_ring7",
+      "b": "front_left_ring8",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_ring8",
+      "b": "front_left_ring9",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_ring9",
+      "b": "front_left_ring10",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_ring10",
+      "b": "front_left_ring11",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_ring11",
+      "b": "front_left_ring0",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_hub",
+      "b": "front_left_ring0",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_hub",
+      "b": "front_left_ring1",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_hub",
+      "b": "front_left_ring2",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_hub",
+      "b": "front_left_ring3",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_hub",
+      "b": "front_left_ring4",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_hub",
+      "b": "front_left_ring5",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_hub",
+      "b": "front_left_ring6",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_hub",
+      "b": "front_left_ring7",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_hub",
+      "b": "front_left_ring8",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_hub",
+      "b": "front_left_ring9",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_hub",
+      "b": "front_left_ring10",
+      "type": "tyre"
+    },
+    {
+      "a": "front_left_hub",
+      "b": "front_left_ring11",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_mount",
+      "b": "x3_y1_z2",
+      "type": "frame"
+    },
+    {
+      "a": "front_right_mount",
+      "b": "x3_y2_z2",
+      "type": "frame"
+    },
+    {
+      "a": "front_right_mount",
+      "b": "x4_y1_z2",
+      "type": "frame"
+    },
+    {
+      "a": "front_right_mount",
+      "b": "x4_y2_z2",
+      "type": "frame"
+    },
+    {
+      "a": "front_right_rack",
+      "b": "x3_y0_z2",
+      "type": "frame"
+    },
+    {
+      "a": "front_right_rack",
+      "b": "x3_y0_z1",
+      "type": "frame"
+    },
+    {
+      "a": "front_right_rack",
+      "b": "x4_y0_z2",
+      "type": "frame"
+    },
+    {
+      "a": "front_right_rack",
+      "b": "x4_y0_z1",
+      "type": "frame"
+    },
+    {
+      "a": "front_right_mount",
+      "b": "front_right_hub",
+      "type": "suspension"
+    },
+    {
+      "a": "front_right_hub",
+      "b": "front_right_knuckle",
+      "type": "steer"
+    },
+    {
+      "a": "front_right_knuckle",
+      "b": "front_right_rack",
+      "type": "steer"
+    },
+    {
+      "a": "front_right_ring0",
+      "b": "front_right_ring1",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_ring1",
+      "b": "front_right_ring2",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_ring2",
+      "b": "front_right_ring3",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_ring3",
+      "b": "front_right_ring4",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_ring4",
+      "b": "front_right_ring5",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_ring5",
+      "b": "front_right_ring6",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_ring6",
+      "b": "front_right_ring7",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_ring7",
+      "b": "front_right_ring8",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_ring8",
+      "b": "front_right_ring9",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_ring9",
+      "b": "front_right_ring10",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_ring10",
+      "b": "front_right_ring11",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_ring11",
+      "b": "front_right_ring0",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_hub",
+      "b": "front_right_ring0",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_hub",
+      "b": "front_right_ring1",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_hub",
+      "b": "front_right_ring2",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_hub",
+      "b": "front_right_ring3",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_hub",
+      "b": "front_right_ring4",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_hub",
+      "b": "front_right_ring5",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_hub",
+      "b": "front_right_ring6",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_hub",
+      "b": "front_right_ring7",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_hub",
+      "b": "front_right_ring8",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_hub",
+      "b": "front_right_ring9",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_hub",
+      "b": "front_right_ring10",
+      "type": "tyre"
+    },
+    {
+      "a": "front_right_hub",
+      "b": "front_right_ring11",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_mount",
+      "b": "x0_y1_z0",
+      "type": "frame"
+    },
+    {
+      "a": "rear_left_mount",
+      "b": "x0_y2_z0",
+      "type": "frame"
+    },
+    {
+      "a": "rear_left_mount",
+      "b": "x1_y1_z0",
+      "type": "frame"
+    },
+    {
+      "a": "rear_left_mount",
+      "b": "x1_y2_z0",
+      "type": "frame"
+    },
+    {
+      "a": "rear_left_rack",
+      "b": "x0_y0_z0",
+      "type": "frame"
+    },
+    {
+      "a": "rear_left_rack",
+      "b": "x0_y0_z1",
+      "type": "frame"
+    },
+    {
+      "a": "rear_left_rack",
+      "b": "x1_y0_z0",
+      "type": "frame"
+    },
+    {
+      "a": "rear_left_rack",
+      "b": "x1_y0_z1",
+      "type": "frame"
+    },
+    {
+      "a": "rear_left_mount",
+      "b": "rear_left_hub",
+      "type": "suspension"
+    },
+    {
+      "a": "rear_left_hub",
+      "b": "rear_left_knuckle",
+      "type": "steer"
+    },
+    {
+      "a": "rear_left_knuckle",
+      "b": "rear_left_rack",
+      "type": "steer"
+    },
+    {
+      "a": "rear_left_ring0",
+      "b": "rear_left_ring1",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_ring1",
+      "b": "rear_left_ring2",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_ring2",
+      "b": "rear_left_ring3",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_ring3",
+      "b": "rear_left_ring4",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_ring4",
+      "b": "rear_left_ring5",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_ring5",
+      "b": "rear_left_ring6",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_ring6",
+      "b": "rear_left_ring7",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_ring7",
+      "b": "rear_left_ring8",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_ring8",
+      "b": "rear_left_ring9",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_ring9",
+      "b": "rear_left_ring10",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_ring10",
+      "b": "rear_left_ring11",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_ring11",
+      "b": "rear_left_ring0",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_hub",
+      "b": "rear_left_ring0",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_hub",
+      "b": "rear_left_ring1",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_hub",
+      "b": "rear_left_ring2",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_hub",
+      "b": "rear_left_ring3",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_hub",
+      "b": "rear_left_ring4",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_hub",
+      "b": "rear_left_ring5",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_hub",
+      "b": "rear_left_ring6",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_hub",
+      "b": "rear_left_ring7",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_hub",
+      "b": "rear_left_ring8",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_hub",
+      "b": "rear_left_ring9",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_hub",
+      "b": "rear_left_ring10",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_left_hub",
+      "b": "rear_left_ring11",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_mount",
+      "b": "x0_y1_z2",
+      "type": "frame"
+    },
+    {
+      "a": "rear_right_mount",
+      "b": "x0_y2_z2",
+      "type": "frame"
+    },
+    {
+      "a": "rear_right_mount",
+      "b": "x1_y1_z2",
+      "type": "frame"
+    },
+    {
+      "a": "rear_right_mount",
+      "b": "x1_y2_z2",
+      "type": "frame"
+    },
+    {
+      "a": "rear_right_rack",
+      "b": "x0_y0_z2",
+      "type": "frame"
+    },
+    {
+      "a": "rear_right_rack",
+      "b": "x0_y0_z1",
+      "type": "frame"
+    },
+    {
+      "a": "rear_right_rack",
+      "b": "x1_y0_z2",
+      "type": "frame"
+    },
+    {
+      "a": "rear_right_rack",
+      "b": "x1_y0_z1",
+      "type": "frame"
+    },
+    {
+      "a": "rear_right_mount",
+      "b": "rear_right_hub",
+      "type": "suspension"
+    },
+    {
+      "a": "rear_right_hub",
+      "b": "rear_right_knuckle",
+      "type": "steer"
+    },
+    {
+      "a": "rear_right_knuckle",
+      "b": "rear_right_rack",
+      "type": "steer"
+    },
+    {
+      "a": "rear_right_ring0",
+      "b": "rear_right_ring1",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_ring1",
+      "b": "rear_right_ring2",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_ring2",
+      "b": "rear_right_ring3",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_ring3",
+      "b": "rear_right_ring4",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_ring4",
+      "b": "rear_right_ring5",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_ring5",
+      "b": "rear_right_ring6",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_ring6",
+      "b": "rear_right_ring7",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_ring7",
+      "b": "rear_right_ring8",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_ring8",
+      "b": "rear_right_ring9",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_ring9",
+      "b": "rear_right_ring10",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_ring10",
+      "b": "rear_right_ring11",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_ring11",
+      "b": "rear_right_ring0",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_hub",
+      "b": "rear_right_ring0",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_hub",
+      "b": "rear_right_ring1",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_hub",
+      "b": "rear_right_ring2",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_hub",
+      "b": "rear_right_ring3",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_hub",
+      "b": "rear_right_ring4",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_hub",
+      "b": "rear_right_ring5",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_hub",
+      "b": "rear_right_ring6",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_hub",
+      "b": "rear_right_ring7",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_hub",
+      "b": "rear_right_ring8",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_hub",
+      "b": "rear_right_ring9",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_hub",
+      "b": "rear_right_ring10",
+      "type": "tyre"
+    },
+    {
+      "a": "rear_right_hub",
+      "b": "rear_right_ring11",
+      "type": "tyre"
     }
   ],
-  "wheels": []
+  "wheels": [
+    {
+      "name": "front_left",
+      "hub": "front_left_hub",
+      "mount": "front_left_mount",
+      "knuckle": "front_left_knuckle",
+      "steer_link": "front_left_rack",
+      "radius": 0.33,
+      "steerable": true,
+      "ring": [
+        "front_left_ring0",
+        "front_left_ring1",
+        "front_left_ring2",
+        "front_left_ring3",
+        "front_left_ring4",
+        "front_left_ring5",
+        "front_left_ring6",
+        "front_left_ring7",
+        "front_left_ring8",
+        "front_left_ring9",
+        "front_left_ring10",
+        "front_left_ring11"
+      ]
+    },
+    {
+      "name": "front_right",
+      "hub": "front_right_hub",
+      "mount": "front_right_mount",
+      "knuckle": "front_right_knuckle",
+      "steer_link": "front_right_rack",
+      "radius": 0.33,
+      "steerable": true,
+      "ring": [
+        "front_right_ring0",
+        "front_right_ring1",
+        "front_right_ring2",
+        "front_right_ring3",
+        "front_right_ring4",
+        "front_right_ring5",
+        "front_right_ring6",
+        "front_right_ring7",
+        "front_right_ring8",
+        "front_right_ring9",
+        "front_right_ring10",
+        "front_right_ring11"
+      ]
+    },
+    {
+      "name": "rear_left",
+      "hub": "rear_left_hub",
+      "mount": "rear_left_mount",
+      "knuckle": "rear_left_knuckle",
+      "steer_link": "rear_left_rack",
+      "radius": 0.33,
+      "steerable": false,
+      "ring": [
+        "rear_left_ring0",
+        "rear_left_ring1",
+        "rear_left_ring2",
+        "rear_left_ring3",
+        "rear_left_ring4",
+        "rear_left_ring5",
+        "rear_left_ring6",
+        "rear_left_ring7",
+        "rear_left_ring8",
+        "rear_left_ring9",
+        "rear_left_ring10",
+        "rear_left_ring11"
+      ]
+    },
+    {
+      "name": "rear_right",
+      "hub": "rear_right_hub",
+      "mount": "rear_right_mount",
+      "knuckle": "rear_right_knuckle",
+      "steer_link": "rear_right_rack",
+      "radius": 0.33,
+      "steerable": false,
+      "ring": [
+        "rear_right_ring0",
+        "rear_right_ring1",
+        "rear_right_ring2",
+        "rear_right_ring3",
+        "rear_right_ring4",
+        "rear_right_ring5",
+        "rear_right_ring6",
+        "rear_right_ring7",
+        "rear_right_ring8",
+        "rear_right_ring9",
+        "rear_right_ring10",
+        "rear_right_ring11"
+      ]
+    }
+  ]
 }

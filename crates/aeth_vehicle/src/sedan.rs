@@ -16,7 +16,7 @@
 use std::collections::{BTreeMap, HashSet};
 
 use crate::error::VehicleError;
-use crate::format::{BeamDef, BeamTypeDef, NodeDef, VehicleDef, VERSION};
+use crate::format::{BeamDef, BeamTypeDef, NodeDef, VehicleDef, WheelDef, VERSION};
 
 /// Stations along the vehicle `x` axis (forward), in metres.
 pub const STATIONS_X: [f64; 5] = [-2.0, -1.0, 0.0, 1.0, 2.0];
@@ -51,6 +51,69 @@ pub const DECIMALS: i32 = 6;
 pub const FRAME_ID: &str = "frame";
 /// Beam type id of the face and space diagonals.
 pub const BRACE_ID: &str = "brace";
+/// Beam type id of the suspension springs.
+pub const SUSPENSION_ID: &str = "suspension";
+/// Beam type id of the tyre ring and its spokes.
+pub const TYRE_ID: &str = "tyre";
+/// Beam type id of the steering arm and the tie rod.
+pub const STEER_ID: &str = "steer";
+
+/// Front axle position along `x`, in metres.
+pub const FRONT_AXLE_X: f64 = 1.5;
+/// Rear axle position along `x`, in metres.
+pub const REAR_AXLE_X: f64 = -1.5;
+/// Distance from the centre line to either wheel plane, in metres.
+pub const WHEEL_Z: f64 = 0.9;
+/// Tyre radius in metres: hub to ring node.
+pub const TYRE_RADIUS: f64 = 0.33;
+/// Nodes in one tyre ring.
+pub const RING_NODES: usize = 12;
+/// Ground contact radius of a ring node, in metres.
+pub const RING_RADIUS: f64 = 0.03;
+/// Hub height above the ground with an unloaded tyre, in metres.
+pub const HUB_HEIGHT: f64 = TYRE_RADIUS + RING_RADIUS;
+/// Height of the suspension mount on the chassis, in metres.
+pub const MOUNT_HEIGHT: f64 = 0.75;
+/// Distance from the hub back to the steering knuckle, in metres.
+pub const KNUCKLE_OFFSET: f64 = 0.12;
+/// Distance from the wheel plane inboard to the tie-rod anchor, in metres.
+pub const STEER_LINK_INSET: f64 = 0.45;
+
+/// Mass of one suspension mount node, in kilograms.
+pub const MOUNT_MASS: f64 = 12.0;
+/// Mass of one tie-rod anchor node, in kilograms.
+pub const RACK_MASS: f64 = 6.0;
+/// Mass of one steering knuckle node, in kilograms.
+pub const KNUCKLE_MASS: f64 = 2.5;
+/// Mass of one hub node, in kilograms.
+pub const HUB_MASS: f64 = 12.0;
+/// Mass of one tyre ring node, in kilograms.
+pub const RING_MASS: f64 = 2.0;
+/// Coulomb friction of a ring node; every other wheel node is frictionless.
+pub const TYRE_FRICTION: f64 = 0.9;
+
+/// Suspension spring stiffness, in newtons per metre.
+pub const SUSPENSION_STIFFNESS: f64 = 1.5e5;
+/// Suspension spring damping, in newton-seconds per metre.
+pub const SUSPENSION_DAMPING: f64 = 4000.0;
+/// Tyre ring and spoke stiffness, in newtons per metre.
+pub const TYRE_STIFFNESS: f64 = 6.0e5;
+/// Tyre ring and spoke damping, in newton-seconds per metre.
+pub const TYRE_DAMPING: f64 = 150.0;
+/// Strain at which a tyre beam breaks (the rubber lets go, it does not yield).
+pub const TYRE_BREAK_STRAIN: f64 = 0.5;
+/// Steering arm and tie-rod stiffness, in newtons per metre.
+pub const STEER_STIFFNESS: f64 = 6.0e5;
+/// Steering arm and tie-rod damping, in newton-seconds per metre.
+pub const STEER_DAMPING: f64 = 200.0;
+
+/// The four wheels in build order: name, axle `x`, side `z`.
+pub const WHEELS: [(&str, f64, f64); 4] = [
+    ("front_left", FRONT_AXLE_X, -WHEEL_Z),
+    ("front_right", FRONT_AXLE_X, WHEEL_Z),
+    ("rear_left", REAR_AXLE_X, -WHEEL_Z),
+    ("rear_right", REAR_AXLE_X, WHEEL_Z),
+];
 
 /// Name of the lattice node at the given station, layer and column indices.
 #[must_use]
@@ -80,6 +143,33 @@ pub fn definition() -> VehicleDef {
             break_strain: Some(BREAK_STRAIN),
         },
     );
+    beam_types.insert(
+        SUSPENSION_ID.to_owned(),
+        BeamTypeDef {
+            stiffness: SUSPENSION_STIFFNESS,
+            damping: SUSPENSION_DAMPING,
+            yield_strain: None,
+            break_strain: None,
+        },
+    );
+    beam_types.insert(
+        TYRE_ID.to_owned(),
+        BeamTypeDef {
+            stiffness: TYRE_STIFFNESS,
+            damping: TYRE_DAMPING,
+            yield_strain: None,
+            break_strain: Some(TYRE_BREAK_STRAIN),
+        },
+    );
+    beam_types.insert(
+        STEER_ID.to_owned(),
+        BeamTypeDef {
+            stiffness: STEER_STIFFNESS,
+            damping: STEER_DAMPING,
+            yield_strain: None,
+            break_strain: None,
+        },
+    );
 
     let masses = node_masses();
     let mut nodes = Vec::with_capacity(masses.len());
@@ -98,13 +188,22 @@ pub fn definition() -> VehicleDef {
         }
     }
 
+    let mut beams = lattice_beams();
+    let mut wheels = Vec::with_capacity(WHEELS.len());
+    for (name, axle_x, side_z) in WHEELS {
+        let steerable = axle_x > 0.0;
+        wheels.push(add_wheel(
+            name, axle_x, side_z, steerable, &mut nodes, &mut beams,
+        ));
+    }
+
     VehicleDef {
         name: "sedan".to_owned(),
         version: VERSION,
         beam_types,
         nodes,
-        beams: lattice_beams(),
-        wheels: Vec::new(),
+        beams,
+        wheels,
     }
 }
 
@@ -116,6 +215,157 @@ pub fn definition() -> VehicleDef {
 /// happen for the values this module produces.
 pub fn json() -> Result<String, VehicleError> {
     definition().to_json_string()
+}
+
+/// Adds one wheel's nodes and beams and returns its document entry.
+///
+/// The wheel is built at rest: hub at [`HUB_HEIGHT`], tyre ring in the `x`/`y`
+/// plane of the wheel, suspension mount directly above the hub, knuckle
+/// [`KNUCKLE_OFFSET`] behind it and the tie-rod anchor [`STEER_LINK_INSET`]
+/// inboard. The mount hangs from the four lattice nodes of its own column at
+/// two stations, and the anchor from the four lattice nodes of the bottom layer
+/// at the same stations.
+fn add_wheel(
+    name: &str,
+    axle_x: f64,
+    side_z: f64,
+    steerable: bool,
+    nodes: &mut Vec<NodeDef>,
+    beams: &mut Vec<BeamDef>,
+) -> WheelDef {
+    let inboard = if side_z > 0.0 { -1.0 } else { 1.0 };
+    let mount_name = format!("{name}_mount");
+    let rack_name = format!("{name}_rack");
+    let knuckle_name = format!("{name}_knuckle");
+    let hub_name = format!("{name}_hub");
+    let ring_names: Vec<String> = (0..RING_NODES)
+        .map(|index| format!("{name}_ring{index}"))
+        .collect();
+
+    nodes.push(NodeDef {
+        name: mount_name.clone(),
+        pos: [rounded(axle_x), rounded(MOUNT_HEIGHT), rounded(side_z)],
+        mass: MOUNT_MASS,
+        friction: 0.0,
+        radius: 0.0,
+    });
+    nodes.push(NodeDef {
+        name: rack_name.clone(),
+        pos: [
+            rounded(axle_x - KNUCKLE_OFFSET),
+            rounded(HUB_HEIGHT),
+            rounded(side_z + inboard * STEER_LINK_INSET),
+        ],
+        mass: RACK_MASS,
+        friction: 0.0,
+        radius: 0.0,
+    });
+    nodes.push(NodeDef {
+        name: knuckle_name.clone(),
+        pos: [
+            rounded(axle_x - KNUCKLE_OFFSET),
+            rounded(HUB_HEIGHT),
+            rounded(side_z),
+        ],
+        mass: KNUCKLE_MASS,
+        friction: 0.0,
+        radius: 0.0,
+    });
+    nodes.push(NodeDef {
+        name: hub_name.clone(),
+        pos: [rounded(axle_x), rounded(HUB_HEIGHT), rounded(side_z)],
+        mass: HUB_MASS,
+        friction: 0.0,
+        radius: 0.0,
+    });
+    for (index, ring_name) in ring_names.iter().enumerate() {
+        let angle = std::f64::consts::TAU * index as f64 / RING_NODES as f64;
+        nodes.push(NodeDef {
+            name: ring_name.clone(),
+            pos: [
+                rounded(axle_x + TYRE_RADIUS * angle.cos()),
+                rounded(HUB_HEIGHT + TYRE_RADIUS * angle.sin()),
+                rounded(side_z),
+            ],
+            mass: RING_MASS,
+            friction: TYRE_FRICTION,
+            radius: RING_RADIUS,
+        });
+    }
+
+    let (near_station, far_station) = stations_around(axle_x);
+    let column = if side_z > 0.0 { COLUMNS_Z.len() - 1 } else { 0 };
+    for station in [near_station, far_station] {
+        for layer in [1, 2] {
+            beams.push(BeamDef {
+                a: mount_name.clone(),
+                b: node_name(station, layer, column),
+                beam_type: FRAME_ID.to_owned(),
+            });
+        }
+    }
+    for station in [near_station, far_station] {
+        for stay_column in [column, 1] {
+            beams.push(BeamDef {
+                a: rack_name.clone(),
+                b: node_name(station, 0, stay_column),
+                beam_type: FRAME_ID.to_owned(),
+            });
+        }
+    }
+
+    beams.push(BeamDef {
+        a: mount_name.clone(),
+        b: hub_name.clone(),
+        beam_type: SUSPENSION_ID.to_owned(),
+    });
+    beams.push(BeamDef {
+        a: hub_name.clone(),
+        b: knuckle_name.clone(),
+        beam_type: STEER_ID.to_owned(),
+    });
+    beams.push(BeamDef {
+        a: knuckle_name.clone(),
+        b: rack_name.clone(),
+        beam_type: STEER_ID.to_owned(),
+    });
+    for index in 0..RING_NODES {
+        beams.push(BeamDef {
+            a: ring_names[index].clone(),
+            b: ring_names[(index + 1) % RING_NODES].clone(),
+            beam_type: TYRE_ID.to_owned(),
+        });
+    }
+    for ring_name in &ring_names {
+        beams.push(BeamDef {
+            a: hub_name.clone(),
+            b: ring_name.clone(),
+            beam_type: TYRE_ID.to_owned(),
+        });
+    }
+
+    WheelDef {
+        name: name.to_owned(),
+        hub: hub_name,
+        mount: mount_name,
+        knuckle: knuckle_name,
+        steer_link: rack_name,
+        radius: TYRE_RADIUS,
+        steerable,
+        ring: ring_names,
+    }
+}
+
+/// The two station indices that bracket `x` in [`STATIONS_X`].
+fn stations_around(x: f64) -> (usize, usize) {
+    let last = STATIONS_X.len() - 2;
+    let mut lower = 0;
+    for (index, station) in STATIONS_X[..=last].iter().enumerate() {
+        if x >= *station {
+            lower = index;
+        }
+    }
+    (lower, lower + 1)
 }
 
 /// Splits [`TOTAL_MASS`] over the nodes: the two front stations carry

@@ -5,7 +5,7 @@
 //! `--nocapture` shows the actual margins.
 
 use aeth_physics::{DVec3, World, DT};
-use aeth_vehicle::VehicleDef;
+use aeth_vehicle::{BeamDef, NodeDef, VehicleDef};
 
 /// The file the game embeds.
 const SEDAN_JSON: &str = include_str!("../../../vehicles/sedan.json");
@@ -18,6 +18,31 @@ fn sedan() -> VehicleDef {
     match VehicleDef::from_json_str(SEDAN_JSON) {
         Ok(def) => def,
         Err(error) => panic!("the committed sedan.json does not load: {error}"),
+    }
+}
+
+/// The chassis lattice alone.
+///
+/// Dropping the whole car lets the wheels take the load, which is a different
+/// test (`driving.rs`); this one is about the lattice settling in its own shape.
+fn chassis_only(def: VehicleDef) -> VehicleDef {
+    let nodes: Vec<NodeDef> = def
+        .nodes
+        .iter()
+        .filter(|node| node.name.starts_with('x'))
+        .cloned()
+        .collect();
+    let beams: Vec<BeamDef> = def
+        .beams
+        .iter()
+        .filter(|beam| beam.a.starts_with('x') && beam.b.starts_with('x'))
+        .cloned()
+        .collect();
+    VehicleDef {
+        nodes,
+        beams,
+        wheels: Vec::new(),
+        ..def
     }
 }
 
@@ -52,7 +77,9 @@ fn axis_name(axis: usize) -> &'static str {
 
 #[test]
 fn the_sedan_settles_without_deforming() {
-    let def = sedan();
+    let def = chassis_only(sedan());
+    assert_eq!(def.nodes.len(), 45);
+    assert_eq!(def.beams.len(), 296);
     let Some(lowest) = def.lowest_node_y() else {
         panic!("the sedan has no nodes");
     };
