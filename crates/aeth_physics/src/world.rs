@@ -309,6 +309,45 @@ impl World {
             .fold(f64::INFINITY, f64::min)
     }
 
+    /// Velocity of the node at `index`, or `None` if the index is out of range.
+    #[must_use]
+    pub fn node_velocity(&self, index: usize) -> Option<DVec3> {
+        self.nodes.get(index).map(|node| node.vel)
+    }
+
+    /// Sets the velocity of the node at `index`.
+    ///
+    /// Returns `false` and leaves the world unchanged when `index` is out of
+    /// range or `vel` is not finite. A fixed node accepts the value but zeroes
+    /// it on the next step.
+    pub fn set_node_velocity(&mut self, index: usize, vel: DVec3) -> bool {
+        if !vel.is_finite() {
+            return false;
+        }
+        let Some(node) = self.nodes.get_mut(index) else {
+            return false;
+        };
+        node.vel = vel;
+        true
+    }
+
+    /// Sets the rest length of the beam at `index`.
+    ///
+    /// Returns `false` and leaves the beam unchanged when `index` is out of
+    /// range or `rest_len` is not finite and positive, which is the invariant
+    /// [`Beam`] enforces. A broken beam is still updated but never applies
+    /// force, and a beam never leaves the broken state.
+    pub fn set_beam_rest_len(&mut self, index: usize, rest_len: f64) -> bool {
+        if !rest_len.is_finite() || rest_len <= 0.0 {
+            return false;
+        }
+        let Some(beam) = self.beams.get_mut(index) else {
+            return false;
+        };
+        beam.rest_len = rest_len;
+        true
+    }
+
     /// Current length of the beam at `index`, or `None` if it or its nodes are
     /// missing.
     #[must_use]
